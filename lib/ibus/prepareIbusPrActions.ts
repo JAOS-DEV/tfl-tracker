@@ -45,13 +45,11 @@ export function ensureIbusUpdateBranch(
 ): void {
   const current = getCurrentBranch(cwd);
   if (current === plan.branchName) {
-    console.log(`  Already on ${plan.branchName}`);
     return;
   }
 
   const localBranches = runGit(["branch", "--list", plan.branchName], cwd);
   if (localBranches.includes(plan.branchName)) {
-    console.log(`  Checking out existing branch ${plan.branchName}`);
     runGit(["checkout", plan.branchName], cwd);
     return;
   }
@@ -59,14 +57,9 @@ export function ensureIbusUpdateBranch(
   // Prefer branching from origin/main so the PR does not inherit an old
   // chore/ibus-base-* history. Fall back to creating from HEAD.
   try {
-    console.log(`  Fetching origin/main...`);
     runGit(["fetch", "origin", "main"], cwd);
-    console.log(`  Creating ${plan.branchName} from origin/main`);
     runGit(["checkout", "-b", plan.branchName, "origin/main"], cwd);
   } catch {
-    console.log(
-      `  Creating ${plan.branchName} from current HEAD (origin/main unavailable)`,
-    );
     runGit(["checkout", "-b", plan.branchName], cwd);
   }
 }
@@ -78,17 +71,14 @@ export function removePreviousIbusVersions(
   for (const version of plan.previousBaseVersions) {
     const relativePath = `public/data/ibus/${version}`;
     if (!pathExists(cwd, relativePath) && !isTrackedPath(cwd, relativePath)) {
-      console.log(`  Skip remove ${version} (not present)`);
       continue;
     }
 
     if (isTrackedPath(cwd, relativePath)) {
-      console.log(`  Removing tracked folder ${relativePath}`);
       runGit(["rm", "-r", "-f", "--ignore-unmatch", relativePath], cwd);
       continue;
     }
 
-    console.log(`  Removing untracked local folder ${relativePath}`);
     fs.rmSync(path.join(cwd, relativePath), { recursive: true, force: true });
   }
 }
@@ -117,19 +107,12 @@ export function stageIbusUpdate(
     }
   }
 
-  console.log(`  Staging ${manifestPath}`);
   runGit(["add", manifestPath], cwd);
 
   for (const keepPath of keepPaths) {
-    console.log(
-      `  Force-adding live-still-used ${keepPath} (must stay in git for timing)`,
-    );
     runGit(["add", "-f", keepPath], cwd);
   }
 
-  console.log(
-    `  Force-adding ${dataPath} (gitignored folder; -f is intentional)`,
-  );
   runGit(["add", "-f", dataPath], cwd);
 }
 
@@ -139,17 +122,14 @@ export function commitIbusUpdate(
 ): boolean {
   const staged = runGit(["diff", "--cached", "--name-only"], cwd);
   if (!staged) {
-    console.log("  Nothing staged to commit (already committed?)");
     return false;
   }
 
-  console.log(`  Committing: ${plan.commitMessage}`);
   runGit(["commit", "-m", plan.commitMessage], cwd);
   return true;
 }
 
 export function pushIbusUpdateBranch(cwd: string = process.cwd()): void {
-  console.log("  Pushing branch to origin...");
   runGit(["push", "-u", "origin", "HEAD"], cwd);
 }
 
@@ -157,17 +137,24 @@ export function createIbusPullRequest(
   plan: IbusPrPlan,
   cwd: string = process.cwd(),
 ): string {
-  try {
-    const existing = runGh(
-      ["pr", "view", "--json", "url", "-q", ".url"],
-      cwd,
-    );
-    if (existing) {
-      console.log(`  PR already open: ${existing}`);
-      return existing;
-    }
-  } catch {
-    // No PR for this branch yet — create one below.
+  const branch = getCurrentBranch(cwd);
+  const existing = runGh(
+    [
+      "pr",
+      "list",
+      "--head",
+      branch,
+      "--state",
+      "open",
+      "--json",
+      "url",
+      "-q",
+      ".[0].url",
+    ],
+    cwd,
+  );
+  if (existing) {
+    return existing;
   }
 
   const bodyPath = path.join(
@@ -177,7 +164,6 @@ export function createIbusPullRequest(
   fs.writeFileSync(bodyPath, `${plan.prBody}\n`, "utf8");
 
   try {
-    console.log(`  Creating PR: ${plan.prTitle}`);
     const url = runGh(
       [
         "pr",
@@ -211,11 +197,6 @@ async function rewriteManifestAfterCleanup(
     `${JSON.stringify(manifest, null, 2)}\n`,
     "utf8",
   );
-  console.log(
-    `  Rewrote current.json available versions: ${
-      manifest.availableBaseVersions?.join(", ") ?? manifest.baseVersion
-    }`,
-  );
 }
 
 export async function applyIbusPrPlan(
@@ -228,40 +209,13 @@ export async function applyIbusPrPlan(
   changedFileCount: number;
   hadNothingToCommit: boolean;
 }> {
-  console.log("");
-  console.log(" Applying plan...");
-  console.log("");
-
   if (options.removeOldVersions && plan.previousBaseVersions.length > 0) {
-    console.log("1. Remove previous base version folder(s)");
     removePreviousIbusVersions(plan, cwd);
-    console.log("   Rebuild manifest so deleted versions are not listed");
     await rewriteManifestAfterCleanup(plan, cwd);
-  } else {
-    console.log(
-      "1. Keep previous local version folder(s) (safer while live TfL may still use them)",
-    );
-    if (plan.previousBaseVersions.length > 0) {
-      console.log(
-        `   Still present: ${plan.previousBaseVersions.join(", ")}`,
-      );
-      console.log(
-        "   Pass --remove-old only after live predictions use the new baseVersion.",
-      );
-    }
   }
 
-  console.log("2. Create / switch to update branch");
   ensureIbusUpdateBranch(plan, cwd);
-
-  console.log(
-    plan.keepBaseVersions.length > 0
-      ? "3. Stage iBus manifest + live-kept + new version folders"
-      : "3. Stage iBus manifest + version folder",
-  );
   stageIbusUpdate(plan, cwd);
-
-  console.log("4. Commit");
   const committed = commitIbusUpdate(plan, cwd);
   const stagedAfter = committed
     ? null
@@ -277,10 +231,7 @@ export async function applyIbusPrPlan(
     changedFileCount = 0;
   }
 
-  console.log("5. Push");
   pushIbusUpdateBranch(cwd);
-
-  console.log("6. Open pull request");
   const prUrl = createIbusPullRequest(plan, cwd);
 
   return {

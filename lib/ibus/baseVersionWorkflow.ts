@@ -1,7 +1,6 @@
 import type { BaseVersionSyncStatus } from "@/lib/ibus/baseVersionDiscovery";
 import {
   describeBaseVersionEffectiveDate,
-  formatEffectiveDateRelation,
   londonCalendarDate,
 } from "@/lib/ibus/baseVersionEffectiveDate";
 
@@ -12,7 +11,17 @@ export type IbusWorkflowStep =
   | "rebuild-manifest"
   | "verify"
   | "prepare-pr"
+  | "remove-old"
   | "unknown";
+
+export interface IbusWorkflowChoice {
+  id: string;
+  label: string;
+  command: string | null;
+  recommended?: boolean;
+  /** Why this command is offered. */
+  reason?: string;
+}
 
 export interface IbusWorkflowGuidance {
   step: IbusWorkflowStep;
@@ -20,6 +29,9 @@ export interface IbusWorkflowGuidance {
   detail: string;
   nextCommand: string | null;
   nextCommandNote: string | null;
+  /** Short name of the recommended action, shown in the menu. */
+  actionLabel?: string;
+  choices?: IbusWorkflowChoice[];
 }
 
 export interface IbusWorkflowContext {
@@ -57,8 +69,59 @@ export interface IbusPrPlan {
   steps: IbusPrPlanStep[];
 }
 
-const DIVIDER = "════════════════════════════════════════";
-const SUBDIVIDER = "────────────────────────────────────────";
+const REMOVE_OLD_COMMAND = "npm run prepare:ibus-pr -- --apply --remove-old";
+const KEEP_FOLDERS_COMMAND = "npm run prepare:ibus-pr -- --apply";
+
+function versionsSafeToRemove(context: IbusWorkflowContext): string[] {
+  const shipVersion =
+    context.appCurrentBaseVersion ?? context.activeBaseVersionFromXml;
+  if (!shipVersion) {
+    return [];
+  }
+
+  return buildIbusPrPlan({
+    newBaseVersion: shipVersion,
+    oldBaseVersions: context.localImportedBaseVersions,
+    livePredictionBaseVersion: context.livePredictionBaseVersion,
+  }).previousBaseVersions;
+}
+
+function removeOldChoices(removable: string[] = []): IbusWorkflowChoice[] {
+  const folders =
+    removable.length > 0 ? removable.join(", ") : "the unused folders";
+
+  return [
+    {
+      id: "remove",
+      label: "Remove old folders and open the pull request",
+      command: REMOVE_OLD_COMMAND,
+      recommended: true,
+      reason: `Live no longer uses ${folders}. Removing them leaves only the versions still needed.`,
+    },
+    {
+      id: "keep",
+      label: "Open the pull request and keep old folders",
+      command: KEEP_FOLDERS_COMMAND,
+      reason: "Ships the current data and leaves the old folders in the repo.",
+    },
+    { id: "nothing", label: "Do nothing", command: null },
+  ];
+}
+
+function guidanceForRemovableVersions(
+  removable: string[],
+  headline: string,
+  detail: string,
+): IbusWorkflowGuidance {
+  return {
+    step: "remove-old",
+    headline,
+    detail,
+    nextCommand: REMOVE_OLD_COMMAND,
+    nextCommandNote: `Live no longer uses ${removable.join(", ")}. Removing them leaves only the versions still needed.`,
+    choices: removeOldChoices(removable),
+  };
+}
 
 export function resolveIbusWorkflowGuidance(
   context: IbusWorkflowContext,
@@ -82,21 +145,18 @@ export function resolveIbusWorkflowGuidance(
 
   // Live arrivals are what schedule matching uses. Missing that folder is urgent.
   if (live && !local.includes(live)) {
-    const liveInfo = describeBaseVersionEffectiveDate(live, todayLondon);
     const xmlNote =
       active && active !== live
-        ? ` Base_Version.xml currently points at ${formatEffectiveDateRelation(
-            describeBaseVersionEffectiveDate(active, todayLondon),
-          )}, but live predictions still send ${live}.`
+        ? ` XML points at ${active}, but live still sends ${live}.`
         : "";
 
     return {
       step: "import-live",
-      headline: "Live predictions need a local base version",
-      detail: `Live arrivals use ${formatEffectiveDateRelation(liveInfo)}. That folder is not imported locally, so buses will show Unknown timing.${xmlNote}`,
+      headline: `Live version ${live} is not imported`,
+      detail: `Buses will show Unknown timing until ${live} is imported.${xmlNote}`,
       nextCommand: "npm run import:ibus:active",
-      nextCommandNote:
-        "Imports the XML/live-active version with ALL route schedules (required for timing). Prefer this over bare import:ibus, which defaults to zero schedules.",
+      nextCommandNote: `Live buses are sending ${live}. Importing it restores schedule timing.`,
+      actionLabel: `Import ${live}`,
     };
   }
 
@@ -105,11 +165,11 @@ export function resolveIbusWorkflowGuidance(
   if (live && local.includes(live) && liveRouteCount === 0) {
     return {
       step: "import-live",
-      headline: "Live base version has no route schedules",
-      detail: `${live} is imported, but it has 0 route schedules. Schedule matching needs per-route JSON — without it every bus shows Unknown timing.`,
+      headline: `${live} has no route schedules`,
+      detail: "Timing stays Unknown until every route is imported.",
       nextCommand: "npm run import:ibus:active",
-      nextCommandNote:
-        `Re-imports with all route schedules. Prefer npm run import:ibus:active. On PowerShell: $env:IBUS_BASE_VERSION="${live}"; $env:IBUS_ROUTE_SCHEDULES="all"; npm run import:ibus`,
+      nextCommandNote: `${live} is on disk without route schedules, so timing cannot be matched until they are imported.`,
+      actionLabel: `Import route schedules for ${live}`,
     };
   }
 
@@ -122,22 +182,22 @@ export function resolveIbusWorkflowGuidance(
   ) {
     return {
       step: "import-live",
-      headline: "App current base version has no route schedules",
-      detail: `${current} is selected in current.json but has 0 route schedules.`,
+      headline: `${current} has no route schedules`,
+      detail: "Timing stays Unknown until every route is imported.",
       nextCommand: "npm run import:ibus:active",
-      nextCommandNote:
-        "Re-imports with all route schedules (bare import:ibus defaults to none).",
+      nextCommandNote: `${current} is on disk without route schedules, so timing cannot be matched until they are imported.`,
+      actionLabel: `Import route schedules for ${current}`,
     };
   }
 
   if (context.status === "unknown" || !active) {
     return {
       step: "unknown",
-      headline: "Could not determine TfL active base version",
-      detail:
-        "Check your network connection, then run the check again.",
+      headline: "Could not read TfL's active base version",
+      detail: "Check the network, then run the check again.",
       nextCommand: "npm run check:ibus",
-      nextCommandNote: "Retry once TfL Base_Version.xml is reachable.",
+      nextCommandNote: "The check could not read TfL, so it cannot tell whether an update is needed.",
+      actionLabel: "Check again",
     };
   }
 
@@ -146,38 +206,62 @@ export function resolveIbusWorkflowGuidance(
   const xmlLeadsLive = Boolean(live && active !== live);
 
   if (context.status === "up-to-date") {
+    const removable = versionsSafeToRemove(context);
+
     if (context.hasUncommittedIbusChanges) {
+      if (removable.length > 0) {
+        return guidanceForRemovableVersions(
+          removable,
+          "Ready to ship, and old folders can be removed",
+          `Unused folders: ${removable.join(", ")}.`,
+        );
+      }
+
       return {
         step: "prepare-pr",
-        headline: "Base version data is current — finish the PR",
+        headline: "Ready to open the pull request",
         detail:
           livePresent && xmlLeadsLive
-            ? `Local data matches TfL XML (${formatEffectiveDateRelation(activeInfo)}). Live predictions still use ${live} — keep that folder. Uncommitted iBus files still need committing and pushing.`
-            : "Local data already matches TfL XML. Uncommitted iBus files still need committing and pushing. Keep any version live predictions still use.",
-        nextCommand: "npm run prepare:ibus-pr -- --apply",
-        nextCommandNote:
-          "Force-adds gitignored iBus folders (Source Control looks empty beforehand — that is normal), commits, pushes, and opens the PR. Dry-run first: npm run prepare:ibus-pr",
+            ? `Keep ${live} until live arrivals switch.`
+            : "Local data matches TfL.",
+        nextCommand: KEEP_FOLDERS_COMMAND,
+        nextCommandNote: "Local iBus files have changed and still need to be committed and opened as a pull request.",
+        actionLabel: "Open the pull request",
       };
     }
 
     if (livePresent && xmlLeadsLive) {
+      if (removable.length > 0) {
+        return guidanceForRemovableVersions(
+          removable,
+          "Timing-safe. Old folders can be removed",
+          `Keep ${live}. Unused folders: ${removable.join(", ")}.`,
+        );
+      }
+
       return {
         step: "done",
-        headline: "Timing-safe — live version is local",
-        detail: `Live predictions use ${live} (imported). XML lists ${formatEffectiveDateRelation(
-          activeInfo,
-        )}. Keep ${live} until live arrivals switch; do not delete it early.`,
+        headline: "Timing-safe",
+        detail: `Live still uses ${live}. Keep that folder. XML is ${active}.`,
         nextCommand: null,
         nextCommandNote: null,
       };
     }
 
+    if (removable.length > 0) {
+      return guidanceForRemovableVersions(
+        removable,
+        "Up to date. Old folders can be removed",
+        `Unused folders: ${removable.join(", ")}.`,
+      );
+    }
+
     return {
       step: "done",
-      headline: "Base version up to date",
+      headline: "Up to date",
       detail: live
-        ? `Nothing needed. Live predictions and XML both use ${live}.`
-        : "Nothing needed to be done.",
+        ? `Nothing needed. Live, XML, and the app use ${live}.`
+        : "Nothing needed.",
       nextCommand: null,
       nextCommandNote: null,
     };
@@ -187,44 +271,39 @@ export function resolveIbusWorkflowGuidance(
   if (local.includes(active) && current !== active) {
     return {
       step: "rebuild-manifest",
-      headline: "Update needed — XML-active version is imported but not selected",
-      detail: `Folder ${active} exists locally, but current.json still points at ${current ?? "nothing"}.`,
+      headline: `${active} is imported but not selected`,
+      detail: `current.json still points at ${current ?? "nothing"}.`,
       nextCommand: "npm run rebuild:ibus-manifest",
-      nextCommandNote: livePresent
-        ? `Rewrites current.json. Live still uses ${live} — that folder will remain available for matching.`
-        : "Rewrites public/data/ibus/current.json from local folders.",
+      nextCommandNote: `${active} is already imported. Rebuilding the manifest points the app at that folder.`,
+      actionLabel: `Select ${active}`,
     };
   }
 
   if (!local.includes(active)) {
     const futureNote =
-      activeInfo.relationToToday === "future"
-        ? " Its labelled date is still in the future, so live may keep an older baseVersion until then."
-        : "";
+      activeInfo.relationToToday === "future" ? " That date is still in the future." : "";
 
     return {
       step: "import",
-      headline: xmlLeadsLive
-        ? "Optional prep — import XML-active version (live still on older)"
-        : "Update needed — fetch the XML-active base version",
-      detail: `XML active is ${formatEffectiveDateRelation(activeInfo)}.${
-        livePresent
-          ? ` Live predictions still use ${live} (already local — timing OK).`
-          : ""
-      }${futureNote}`,
+      headline: xmlLeadsLive ? "Not out of date" : "Out of date",
+      detail: livePresent
+        ? `App matches live ${live}. Next version is ${active}.${futureNote}`
+        : `App is on ${current ?? "no version"}. TfL is on ${active}.${futureNote}`,
       nextCommand: "npm run import:ibus:active",
       nextCommandNote: livePresent
-        ? `Pre-imports ${active} without removing ${live}. Only delete ${live} after live arrivals switch.`
-        : `Downloads and imports ${active} (often several minutes), then updates the manifest.`,
+        ? `Suggested so ${active} is already imported when live switches off ${live}. ${live} stays until then.`
+        : `The app is behind the version TfL has published.`,
+      actionLabel: `Import ${active}`,
     };
   }
 
   return {
     step: "verify",
-    headline: "Update needed — verify local data",
-    detail: `Confirm local iBus data for ${active} is healthy before opening a PR.`,
+    headline: `${active} is imported`,
+    detail: "Check the local data before opening a pull request.",
     nextCommand: "npm run verify:ibus-local",
-    nextCommandNote: "Checks manifest, folder, and route coverage.",
+    nextCommandNote: "Confirms the imported files and route count before shipping.",
+    actionLabel: "Check the local data",
   };
 }
 
@@ -375,18 +454,65 @@ export function buildIbusPrCommands(options: {
   return lines;
 }
 
+export function singleStepChoices(
+  command: string,
+  label = "Run the next step",
+  reason?: string,
+): IbusWorkflowChoice[] {
+  return [
+    { id: "run", label, command, recommended: true, reason },
+    { id: "nothing", label: "Do nothing", command: null },
+  ];
+}
+
+export function choicesForGuidance(
+  guidance: IbusWorkflowGuidance,
+): IbusWorkflowChoice[] {
+  if (guidance.choices && guidance.choices.length > 0) {
+    return guidance.choices;
+  }
+  if (!guidance.nextCommand) {
+    return [];
+  }
+  return singleStepChoices(
+    guidance.nextCommand,
+    guidance.actionLabel ?? guidance.nextCommand,
+    guidance.nextCommandNote ?? undefined,
+  );
+}
+
+export interface PreparePrFollowUp {
+  command: string;
+  choices: IbusWorkflowChoice[];
+}
+
+export function preparePrFollowUp(plan: IbusPrPlan): PreparePrFollowUp {
+  if (plan.previousBaseVersions.length === 0) {
+    return {
+      command: KEEP_FOLDERS_COMMAND,
+      choices: singleStepChoices(
+        KEEP_FOLDERS_COMMAND,
+        "Open the pull request",
+        "Commits the iBus data and opens the pull request.",
+      ),
+    };
+  }
+
+  return {
+    command: REMOVE_OLD_COMMAND,
+    choices: removeOldChoices(plan.previousBaseVersions),
+  };
+}
+
 export function printWorkflowBlock(options: {
   title: string;
   lines: string[];
 }): void {
-  console.log("");
-  console.log(DIVIDER);
-  console.log(` ${options.title}`);
-  console.log(DIVIDER);
-  console.log("");
-  for (const line of options.lines) {
-    console.log(line);
+  const lines = options.lines.map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 0) {
+    return;
   }
+  console.log(lines.join("\n"));
 }
 
 export function printNextStep(options: {
@@ -394,63 +520,25 @@ export function printNextStep(options: {
   note?: string | null;
   extraLines?: string[];
 }): void {
-  console.log("");
-  console.log(SUBDIVIDER);
-  console.log(" Next step");
-  console.log(SUBDIVIDER);
-  console.log("");
-
   if (options.command) {
-    console.log(`  ${options.command}`);
-    if (options.note) {
-      console.log("");
-      console.log(`  ${options.note}`);
-    }
-  } else if (!options.extraLines?.length) {
-    console.log("  None — you are done.");
+    console.log(`Next: ${options.command}`);
+    return;
   }
-
-  if (options.extraLines && options.extraLines.length > 0) {
-    if (options.command) {
-      console.log("");
-    }
-    for (const line of options.extraLines) {
-      console.log(line.length === 0 ? "" : `  ${line}`);
-    }
+  if (!options.extraLines?.length) {
+    console.log("Done.");
   }
-  console.log("");
 }
 
 export function printIbusPrPlan(plan: IbusPrPlan): void {
-  const keepNote =
+  const keep =
     plan.keepBaseVersions.length > 0
-      ? ` + keep live ${plan.keepBaseVersions.join(", ")}`
+      ? ` · keep live ${plan.keepBaseVersions.join(", ")}`
       : "";
-
-  printWorkflowBlock({
-    title: "Prepare iBus base version PR",
-    lines: [
-      `  Base version to ship: ${plan.newBaseVersion}${keepNote}`,
-      `  Branch:               ${plan.branchName}`,
-      "",
-      "  Why Cursor / Source Control looks empty right now:",
-      "  public/data/ibus/YYYYMMDD/ is gitignored on purpose. Import writes",
-      "  those folders to disk, but Git will not list them as changes to stage.",
-      "  This command force-adds them during --apply (git add -f) — that is the",
-      "  step that creates the commit. You are not missing a manual stage step.",
-      "",
-      "  What --apply will do (only iBus data paths):",
-    ],
-  });
-
-  for (const [index, step] of plan.steps.entries()) {
-    console.log(`  ${index + 1}. ${step.title}${step.optional ? " (optional)" : ""}`);
-    if (step.command) {
-      console.log(`     $ ${step.command}`);
-    }
-    console.log(`     → ${step.explanation}`);
-    console.log("");
-  }
+  const remove =
+    plan.previousBaseVersions.length > 0
+      ? ` · can remove ${plan.previousBaseVersions.join(", ")}`
+      : "";
+  console.log(`Ship ${plan.newBaseVersion}${keep}${remove}`);
 }
 
 export function printCheckSummary(options: {
@@ -458,45 +546,13 @@ export function printCheckSummary(options: {
   appCurrentBaseVersion: string | null;
   guidance: IbusWorkflowGuidance;
   livePredictionBaseVersion?: string | null;
-  todayLondon?: string;
 }): void {
-  const todayLondon = options.todayLondon ?? londonCalendarDate();
-  const active = options.activeBaseVersionFromXml
-    ? formatEffectiveDateRelation(
-        describeBaseVersionEffectiveDate(
-          options.activeBaseVersionFromXml,
-          todayLondon,
-        ),
-      )
-    : "unknown";
-  const current = options.appCurrentBaseVersion ?? "none";
-  const live = options.livePredictionBaseVersion
-    ? formatEffectiveDateRelation(
-        describeBaseVersionEffectiveDate(
-          options.livePredictionBaseVersion,
-          todayLondon,
-        ),
-      )
-    : null;
-
-  printWorkflowBlock({
-    title: "iBus base version check",
-    lines: [
-      `  London today: ${todayLondon}`,
-      `  Live API:     ${live ?? "unavailable (sample failed)"}`,
-      `  TfL XML:      ${active}`,
-      `  App current:  ${current}`,
-      "",
-      `  ${options.guidance.headline}`,
-      `  ${options.guidance.detail}`,
-    ],
-  });
-
-  printNextStep({
-    command: options.guidance.nextCommand,
-    note: options.guidance.nextCommandNote,
-  });
-
-  console.log(DIVIDER);
-  console.log("");
+  const live = options.livePredictionBaseVersion ?? "unavailable";
+  const xml = options.activeBaseVersionFromXml ?? "unknown";
+  const app = options.appCurrentBaseVersion ?? "none";
+  console.log(`Live ${live} · XML ${xml} · App ${app}`);
+  console.log(options.guidance.headline);
+  if (options.guidance.detail && options.guidance.detail !== options.guidance.headline) {
+    console.log(options.guidance.detail);
+  }
 }

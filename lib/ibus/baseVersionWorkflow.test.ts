@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildIbusPrCommands,
   buildIbusPrPlan,
+  preparePrFollowUp,
   resolveIbusWorkflowGuidance,
 } from "@/lib/ibus/baseVersionWorkflow";
 
@@ -34,7 +35,7 @@ describe("resolveIbusWorkflowGuidance", () => {
 
     expect(guidance.step).toBe("import-live");
     expect(guidance.nextCommand).toBe("npm run import:ibus:active");
-    expect(guidance.detail).toMatch(/Live arrivals use/i);
+    expect(guidance.detail).toMatch(/Unknown timing/i);
   });
 
   it("detects a live folder with zero route schedules", () => {
@@ -64,9 +65,11 @@ describe("resolveIbusWorkflowGuidance", () => {
     });
 
     expect(guidance.step).toBe("import");
-    expect(guidance.headline).toMatch(/optional prep/i);
+    expect(guidance.headline).toMatch(/not out of date/i);
+    expect(guidance.detail).toMatch(/next version is 20260816/i);
     expect(guidance.detail).toMatch(/still in the future/i);
-    expect(guidance.nextCommandNote).toMatch(/Only delete/);
+    expect(guidance.actionLabel).toBe("Import 20260816");
+    expect(guidance.nextCommandNote).toMatch(/when live switches off 20260731/i);
   });
 
   it("reports timing-safe when app matches XML but live still uses an older local version", () => {
@@ -81,7 +84,30 @@ describe("resolveIbusWorkflowGuidance", () => {
 
     expect(guidance.step).toBe("done");
     expect(guidance.headline).toMatch(/Timing-safe/i);
-    expect(guidance.detail).toMatch(/Keep 20260731/);
+    expect(guidance.detail).toMatch(/Keep that folder/);
+  });
+
+  it("offers to remove leftover folders once live and XML match", () => {
+    const guidance = resolveIbusWorkflowGuidance({
+      status: "up-to-date",
+      activeBaseVersionFromXml: "20261127",
+      appCurrentBaseVersion: "20261127",
+      localImportedBaseVersions: ["20260926", "20261009", "20261127"],
+      livePredictionBaseVersion: "20261127",
+      todayLondon: "2026-12-01",
+    });
+
+    expect(guidance.step).toBe("remove-old");
+    expect(guidance.nextCommand).toBe(
+      "npm run prepare:ibus-pr -- --apply --remove-old",
+    );
+    expect(guidance.detail).toContain("20260926");
+    expect(guidance.choices?.map((choice) => choice.id)).toEqual([
+      "remove",
+      "keep",
+      "nothing",
+    ]);
+    expect(guidance.choices?.[0]?.reason).toMatch(/20260926/);
   });
 
   it("points to prepare:ibus-pr --apply when data is current but uncommitted", () => {
@@ -108,7 +134,9 @@ describe("resolveIbusWorkflowGuidance", () => {
 
     expect(guidance.step).toBe("import");
     expect(guidance.nextCommand).toBe("npm run import:ibus:active");
-    expect(guidance.detail).toContain("20260815");
+    expect(guidance.headline).toMatch(/out of date/i);
+    expect(guidance.actionLabel).toBe("Import 20260815");
+    expect(guidance.nextCommandNote).toMatch(/behind the version TfL has published/i);
   });
 
   it("points to rebuild when the folder exists but current.json is stale", () => {
@@ -172,6 +200,34 @@ describe("buildIbusPrPlan", () => {
       "git add -f public/data/ibus/20260731",
     );
     expect(plan.commitMessage).toMatch(/keep live 20260731/);
+  });
+});
+
+describe("preparePrFollowUp", () => {
+  it("recommends removing old folders when they are safe to delete", () => {
+    const followUp = preparePrFollowUp(
+      buildIbusPrPlan({
+        newBaseVersion: "20261127",
+        oldBaseVersions: ["20260926", "20261127"],
+        livePredictionBaseVersion: "20261127",
+      }),
+    );
+
+    expect(followUp.command).toBe(
+      "npm run prepare:ibus-pr -- --apply --remove-old",
+    );
+  });
+
+  it("does not offer removal when the only other folder is still live", () => {
+    const followUp = preparePrFollowUp(
+      buildIbusPrPlan({
+        newBaseVersion: "20260816",
+        oldBaseVersions: ["20260731", "20260816"],
+        livePredictionBaseVersion: "20260731",
+      }),
+    );
+
+    expect(followUp.command).toBe("npm run prepare:ibus-pr -- --apply");
   });
 });
 
