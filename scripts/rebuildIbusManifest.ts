@@ -2,10 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { rebuildMultiVersionManifestFromDisk } from "../lib/ibus/multiVersionManifest";
 import { fetchActiveBaseVersionFromXml } from "../lib/ibus/baseVersionDiscovery";
-import {
-  printNextStep,
-  printWorkflowBlock,
-} from "../lib/ibus/baseVersionWorkflow";
+import { singleStepChoices } from "../lib/ibus/baseVersionWorkflow";
+import { offerWorkflowChoices } from "../lib/ibus/promptWorkflowChoice";
 
 async function writeJson(filePath: string, data: unknown): Promise<void> {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
@@ -24,19 +22,14 @@ async function main(): Promise<void> {
     manifest,
   );
 
-  printWorkflowBlock({
-    title: "iBus manifest rebuilt",
-    lines: [
-      `  Local version(s): ${manifest.availableBaseVersions?.join(", ") ?? "none"}`,
-      `  App current:      ${manifest.baseVersion}`,
-      `  TfL active XML:   ${manifest.activeBaseVersionFromXml}`,
-    ],
-  });
-
-  printNextStep({
-    command: "npm run verify:ibus-local",
-    note: "Confirms the selected base version is healthy before you open a PR.",
-  });
+  console.log(`Manifest now points at ${manifest.baseVersion}`);
+  await offerWorkflowChoices(
+    singleStepChoices(
+      "npm run verify:ibus-local",
+      "Check the local data",
+      "Confirms the app is now reading the selected version.",
+    ),
+  );
 }
 
 main().catch((error) => {

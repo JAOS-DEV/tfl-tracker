@@ -11,13 +11,10 @@ import { importSingleIbusBaseVersion } from "../lib/ibus/importSingleVersion";
 import { isForceDownload } from "../lib/ibus/cache";
 import {
   buildStaticSizeReport,
-  printStaticSizeReport,
   rebuildMultiVersionManifestFromDisk,
 } from "../lib/ibus/multiVersionManifest";
-import {
-  printNextStep,
-  printWorkflowBlock,
-} from "../lib/ibus/baseVersionWorkflow";
+import { singleStepChoices } from "../lib/ibus/baseVersionWorkflow";
+import { offerWorkflowChoices } from "../lib/ibus/promptWorkflowChoice";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -58,7 +55,6 @@ async function main(): Promise<void> {
   await writeJson(path.join("public", "data", "ibus", "current.json"), manifest);
 
   const sizeReport = await buildStaticSizeReport([result]);
-  printStaticSizeReport(sizeReport);
 
   if (
     sizeReport.totalPublicDataIbusBytes > 1024 * 1024 * 1024 &&
@@ -68,34 +64,29 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  printWorkflowBlock({
-    title: "iBus import complete",
-    lines: [
-      `  Imported base version: ${baseVersion}`,
-      `  Route schedules:       ${result.importReport.routeSchedulesGenerated}`,
-      `  Local versions now:    ${
-        manifest.availableBaseVersions?.join(", ") ?? manifest.baseVersion
-      }`,
-      `  Warnings:              ${result.warnings.length}`,
-    ],
-  });
+  console.log(
+    `Imported ${baseVersion} · ${result.importReport.routeSchedulesGenerated} routes`,
+  );
 
   if (result.importReport.routeSchedulesGenerated === 0) {
-    printNextStep({
-      command: "npm run import:ibus:active",
-      note: "This import had 0 route schedules (IBUS_ROUTE_SCHEDULES defaults to none). Re-run with all routes or timing will stay Unknown.",
-      extraLines: [
-        "Bare npm run import:ibus does not import schedules unless you set:",
-        '  $env:IBUS_ROUTE_SCHEDULES="all"',
-      ],
-    });
+    console.log("No route schedules were imported.");
+    await offerWorkflowChoices(
+      singleStepChoices(
+        "npm run import:ibus:active",
+        "Import all route schedules",
+        "Route schedules are required before timing can be matched.",
+      ),
+    );
     return;
   }
 
-  printNextStep({
-    command: "npm run verify:ibus-local",
-    note: "Confirms the new data looks healthy before you open a PR.",
-  });
+  await offerWorkflowChoices(
+    singleStepChoices(
+      "npm run verify:ibus-local",
+      "Check the local data",
+      "Confirms the imported files and route count before the next step.",
+    ),
+  );
 }
 
 main().catch((error) => {
