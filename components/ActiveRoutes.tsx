@@ -127,8 +127,7 @@ export const ActiveRoutes = memo(function ActiveRoutes({
           No active routes yet
         </h2>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-          Add a London bus route above to see the schematic loop or detailed
-          stop list.
+          Add a London bus route above to see the map or schematic loop.
         </p>
       </section>
     );

@@ -405,6 +405,7 @@ describe("RouteMapPanel", () => {
 
     expect(screen.getByText(/Bus list \(1\)/i)).toBeInTheDocument();
     expect(screen.getByText(/near Kings Road/i)).not.toBeVisible();
+    expect(screen.queryByText(/List tab/i)).not.toBeInTheDocument();
   });
 
   it("shows useful vehicle identity without repeating the route number", () => {
@@ -588,7 +589,7 @@ describe("RouteVisualModeToggle", () => {
     cleanup();
   });
 
-  it("shows Map, Loop, and List tabs in order", async () => {
+  it("shows Map and Loop tabs in order", async () => {
     const { RouteVisualModeToggle } = await import(
       "@/components/RouteVisualModeToggle"
     );
@@ -597,11 +598,12 @@ describe("RouteVisualModeToggle", () => {
     render(<RouteVisualModeToggle mode="map" onChange={onChange} />);
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Map", "Loop", "List"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Map", "Loop"]);
     expect(screen.getByRole("tab", { name: "Map" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    expect(screen.queryByRole("tab", { name: "List" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Loop" }));
     expect(onChange).toHaveBeenCalledWith("loop");

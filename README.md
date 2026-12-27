@@ -7,8 +7,8 @@ This is an **independent project** — not affiliated with or endorsed by Transp
 ## What it does
 
 - **Track up to 3 routes** at once with live arrival predictions refreshed every ~30 seconds.
+- **Map view** — geographic route map with live buses, stop selection, and an integrated bus list.
 - **Schematic loop view** — buses positioned along a simplified route diagram (not real geography or GPS).
-- **List view** — traditional stop-by-stop arrival list for the selected direction.
 - **Early / late / on-time badges** — estimated by matching live TfL predictions to iBus compact route schedules (when a schedule file exists for that route).
 - **Schedule ghosts** — optional markers for scheduled journeys that appear active but have no matching live bus.
 - **Feed ghosts** — optional detection when a live prediction disappears from refreshes (possible ghost bus; inferred, not confirmed).
@@ -140,7 +140,7 @@ Positions are **estimated** from arrival predictions and route stop order — no
 
 Stored in `localStorage` under `tfl-tracker:display-settings`:
 
-- Default view: map, loop, or list
+- Default view: map or loop
 - Smooth bus movement on the loop
 - Show schedule ghosts
 - Show bus registration / fleet / running number on markers
@@ -158,7 +158,7 @@ Stored in `localStorage` under `tfl-tracker:display-settings`:
 | Parameter | Example | Effect |
 | --- | --- | --- |
 | `routes` | `?routes=14,N22` | Open up to 3 routes (comma-separated) |
-| `view` | `?view=map` | Default visual mode for shared routes (`map`, `loop`, or `list`) |
+| `view` | `?view=map` | Visual mode for shared routes (`map` or `loop`). Legacy `?view=list` opens Map. |
 | `stop` | `?stop=490000123A` | Open stop arrivals modal |
 
 ### What stays on your device
@@ -426,7 +426,7 @@ scripts/
 | Route | Purpose |
 | --- | --- |
 | `/api/tfl/line-arrivals` | Live predictions for a route |
-| `/api/tfl/route-sequence` | Stop sequence for loop/list |
+| `/api/tfl/route-sequence` | Stop sequence for Map and Loop |
 | `/api/tfl/line-status` | Line disruptions |
 | `/api/tfl/line-search` | Route search |
 | `/api/tfl/stop-arrivals` | Arrivals at a stop |
@@ -495,6 +495,32 @@ Importer-only (local shell environment, not required for `npm run dev`):
 - Service health is a local heuristic, not official TfL operational data.
 - The loop is schematic and does not reflect real roads.
 - Do not use for safety-critical travel decisions.
+
+## Application version
+
+The user-visible app version is the `version` field in `package.json`. The footer also shows a 7-character build identifier from the deployed Git commit so two builds of the same version can be told apart.
+
+Semver convention:
+
+- **MAJOR** — incompatible or intentionally breaking product changes
+- **MINOR** — backwards-compatible features
+- **PATCH** — backwards-compatible fixes
+
+Release procedure:
+
+1. The product owner decides whether a version bump is appropriate and approves the new `package.json` version.
+2. Update `package.json` and keep `package-lock.json` consistent with that version.
+3. Do not introduce a second manually edited version constant.
+4. Do not create Git tags, GitHub Releases, or deployment changes as part of this process unless the product owner separately asks for them.
+
+Build metadata is resolved at build time:
+
+- Vercel: `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`
+- GitHub Actions: `GITHUB_SHA`
+- Local: `git rev-parse --short=7 HEAD` when Git is available
+- Fallback: `dev` locally, otherwise `unknown`
+
+Missing build metadata must not fail the build or runtime. Preview and local builds append the environment, for example `Build a3f82c1 · preview`.
 
 ## License / attribution
 

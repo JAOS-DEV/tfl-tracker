@@ -81,6 +81,7 @@ Review the spec for:
 - Explicit non-goals
 - Sensible manual / browser verification journeys
 - No hidden scope (refactors, iBus refreshes, deploy changes, etc.)
+- Whether a `package.json` version bump is appropriate (the product owner approves version changes)
 
 Edit the spec until you are willing to treat it as binding, then **explicitly approve** it in the `/ai-spec` conversation (for example: “I approve this specification”).
 
@@ -127,6 +128,8 @@ Do not claim a check or browser test passed unless it actually ran successfully.
 Manually verify acceptance criteria in the browser (and relevant device widths). Use the journeys listed in `AI_LOOP.md` when the change touches them.
 
 Check CI on the PR. Missing required CI is not a pass.
+
+If the PR changes the user-visible app version, confirm `package.json` and `package-lock.json` match and that the product owner approved the bump.
 
 ---
 

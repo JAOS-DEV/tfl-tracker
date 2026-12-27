@@ -66,7 +66,17 @@ interface LegacyDisplaySettings extends Partial<DisplaySettings> {
 }
 
 function isDefaultVisualMode(value: unknown): value is DefaultVisualMode {
-  return value === "loop" || value === "list" || value === "map";
+  return value === "loop" || value === "map";
+}
+
+function normalizeDefaultVisualMode(value: unknown): DefaultVisualMode {
+  if (value === "list") {
+    return "map";
+  }
+
+  return isDefaultVisualMode(value)
+    ? value
+    : DEFAULT_DISPLAY_SETTINGS.defaultVisualMode;
 }
 
 function normalizeGlobalAlertDefaults(value: unknown): GlobalAlertDefaults {
@@ -163,9 +173,7 @@ export function normalizeDisplaySettings(value: unknown): DisplaySettings {
   const inlineToggles = migrateInlineToggles(raw);
 
   return {
-    defaultVisualMode: isDefaultVisualMode(raw.defaultVisualMode)
-      ? raw.defaultVisualMode
-      : DEFAULT_DISPLAY_SETTINGS.defaultVisualMode,
+    defaultVisualMode: normalizeDefaultVisualMode(raw.defaultVisualMode),
     showServiceDetailsInline: inlineToggles.showServiceDetailsInline,
     showHistoryInline: inlineToggles.showHistoryInline,
     showAdvancedDiagnostics: inlineToggles.showAdvancedDiagnostics,

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRouteAlertBadges,
-  calculateHeadway,
   calculateRouteSummary,
   detectBunching,
 } from "@/lib/headway";
@@ -19,31 +18,6 @@ const basePrediction: NormalizedVehiclePrediction = {
   expectedArrival: "2026-06-11T12:04:00Z",
   vehicleId: "BUS1",
 };
-
-describe("calculateHeadway", () => {
-  it("returns next and gap minutes", () => {
-    const headway = calculateHeadway([
-      basePrediction,
-      {
-        ...basePrediction,
-        id: "2",
-        vehicleId: "BUS2",
-        timeToStation: 720,
-        expectedArrival: "2026-06-11T12:12:00Z",
-      },
-    ]);
-
-    expect(headway.nextMinutes).toBe(4);
-    expect(headway.gapMinutes).toBe(8);
-  });
-
-  it("handles empty predictions", () => {
-    expect(calculateHeadway([])).toEqual({
-      nextMinutes: null,
-      gapMinutes: null,
-    });
-  });
-});
 
 describe("calculateRouteSummary", () => {
   it("summarizes live vehicles, gaps, and busiest stop", () => {

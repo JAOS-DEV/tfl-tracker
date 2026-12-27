@@ -15,6 +15,8 @@ vi.mock("@/hooks/useActiveVehicleSearchCandidates", () => ({
 
 function renderRouteSearch(
   activeRoutes: Array<{ routeId: string; routeName: string; addedAt: number }> = [],
+  recentRoutes: Array<{ routeId: string; routeName: string; addedAt: number }> = [],
+  onActiveRoutesChange: (routes: Array<{ routeId: string; routeName: string; addedAt: number }>) => void = vi.fn(),
 ): void {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -28,10 +30,10 @@ function renderRouteSearch(
     <QueryClientProvider client={queryClient}>
       <RouteSearch
         activeRoutes={activeRoutes}
-        recentRoutes={[]}
+        recentRoutes={recentRoutes}
         favouriteRoutes={[]}
         favouriteStops={[]}
-        onActiveRoutesChange={vi.fn()}
+        onActiveRoutesChange={onActiveRoutesChange}
         onRecentRoutesChange={vi.fn()}
         onRemoveFavouriteRoute={vi.fn()}
         onToggleFavouriteRoute={vi.fn()}
@@ -226,5 +228,50 @@ describe("RouteSearch vehicle guidance", () => {
     });
 
     expect(await screen.findByText(textAcrossNodes("Stops (1)"))).toBeInTheDocument();
+  });
+});
+
+describe("RouteSearch recent routes", () => {
+  beforeEach(() => {
+    cleanup();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("hides duplicate recent-route identifiers and keeps distinct labels", () => {
+    renderRouteSearch(
+      [],
+      [
+        { routeId: "37", routeName: "37", addedAt: 3 },
+        { routeId: "22A", routeName: "22A", addedAt: 2 },
+        { routeId: "N22", routeName: "N22", addedAt: 1 },
+        { routeId: "14", routeName: "14 to Putney Heath", addedAt: 0 },
+      ],
+    );
+
+    expect(screen.getByRole("button", { name: "37" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "37 · 37" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "22A" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "N22" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "14 · 14 to Putney Heath" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps recent-route selection working for stored records", () => {
+    const onActiveRoutesChange = vi.fn();
+    renderRouteSearch(
+      [],
+      [{ routeId: "37", routeName: "37", addedAt: 1 }],
+      onActiveRoutesChange,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "37" }));
+
+    expect(onActiveRoutesChange).toHaveBeenCalledTimes(1);
+    expect(onActiveRoutesChange.mock.calls[0]?.[0]?.[0]).toMatchObject({
+      routeId: "37",
+      routeName: "37",
+    });
   });
 });

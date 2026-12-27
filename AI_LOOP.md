@@ -158,7 +158,7 @@ Deployment:
 When a feature touches these flows, verify in the browser (and on small phone widths when UI changes). Use the approved issue’s test plan first; fall back to these journeys when relevant:
 
 1. **Search and add routes** — search by number/name; add up to 3 routes; shareable `?routes=` URLs.
-2. **Expanded route card** — live arrivals refresh (~30s), schematic loop, list view, map view toggles.
+2. **Expanded route card** — live arrivals refresh (~30s), schematic loop and map view toggles.
 3. **Schedule timing badges** — early/late/on-time when iBus schedule exists; blue/unknown when unmatched.
 4. **Ghost behaviours** — schedule ghosts and feed ghosts (inferred; settings toggles).
 5. **Stop detail** — stop arrivals modal; nearby stops / geolocation; `?stop=` URLs.
@@ -206,6 +206,7 @@ High-risk categories that always need human review: authentication, permissions,
 13. Stop for human input on product ambiguity and all high-risk categories above.
 14. Never merge a pull request. Never enable auto-merge. Only a human may merge.
 15. After two unsuccessful correction rounds (internal or final-review loop), stop and require human review (`needs-human-review` / `loop-stuck` as appropriate).
+16. **Application versioning:** The authoritative version is `package.json` `version`. Future specs and PRs should consider whether a version bump is appropriate. Only the product owner may approve a version change. Keep `package-lock.json` consistent with `package.json`. Do not add a second manually edited version constant, automatic Git tags, GitHub Releases, or deployment changes for versioning.
 
 ---
 

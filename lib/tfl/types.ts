@@ -152,11 +152,6 @@ export interface NearbyStopResult extends StopSearchResult {
   distanceMetres: number;
 }
 
-export interface HeadwayInfo {
-  nextMinutes: number | null;
-  gapMinutes: number | null;
-}
-
 export interface RouteSummaryStats {
   liveVehicleCount: number;
   averageGapMinutes: number | null;
@@ -172,7 +167,7 @@ export interface ActiveRoute {
   addedAt: number;
 }
 
-export type RouteVisualMode = "list" | "loop" | "map";
+export type RouteVisualMode = "loop" | "map";
 
 export interface LoopStopNode {
   stop: NormalizedStop;

@@ -46,7 +46,7 @@ const route: NormalizedRoute = {
 };
 
 describe("directionLabels", () => {
-  it("uses short mobile labels for list view", () => {
+  it("uses short mobile labels for map view", () => {
     expect(getShortDirectionLabel(route, "outbound", "mobile")).toBe(
       "To Richmond Bus Station",
     );
@@ -55,7 +55,7 @@ describe("directionLabels", () => {
     );
   });
 
-  it("uses full desktop labels for list view", () => {
+  it("uses full desktop labels for map view", () => {
     expect(getHeaderDestinationLabel(route, "outbound", "desktop")).toBe(
       "Towards Richmond Bus Station",
     );
@@ -78,7 +78,7 @@ describe("directionLabels", () => {
     );
   });
 
-  it("uses loop label in loop view and direction label in list view", () => {
+  it("uses loop label in loop view and direction label in map view", () => {
     expect(
       getRouteCardHeaderLabel(route, {
         visualMode: "loop",
@@ -89,7 +89,7 @@ describe("directionLabels", () => {
 
     expect(
       getRouteCardHeaderLabel(route, {
-        visualMode: "list",
+        visualMode: "map",
         selectedDirection: "inbound",
         variant: "mobile",
       }),
