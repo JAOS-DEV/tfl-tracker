@@ -44,6 +44,8 @@ interface RouteLeafletMapProps {
   vehicles: EstimatedVehiclePosition[];
   selectedVehicleId: string | null;
   loopLabelSettings: LoopMarkerLabelSettings;
+  scheduleTimingPending?: boolean;
+  scheduleUnavailable?: boolean;
   onVehicleSelect: (vehicle: EstimatedVehiclePosition) => void;
   onStopSelect?: (stop: NormalizedStop) => void;
   fitBoundsSignal?: number;
@@ -62,6 +64,8 @@ export const RouteLeafletMap = memo(function RouteLeafletMap({
   vehicles,
   selectedVehicleId,
   loopLabelSettings,
+  scheduleTimingPending = false,
+  scheduleUnavailable = false,
   onVehicleSelect,
   onStopSelect,
   fitBoundsSignal = 0,
@@ -474,7 +478,10 @@ export const RouteLeafletMap = memo(function RouteLeafletMap({
 
       if (!isPreview) {
         marker.bindPopup(
-          buildBusPopupWithActionHtml(vehicle, loopLabelSettings),
+          buildBusPopupWithActionHtml(vehicle, loopLabelSettings, {
+            scheduleTimingPending,
+            scheduleUnavailable,
+          }),
           { className: "route-map-leaflet-popup route-map-bus-popup" },
         );
         marker.bindTooltip(
@@ -492,7 +499,15 @@ export const RouteLeafletMap = memo(function RouteLeafletMap({
       marker.addTo(busesLayer);
       layersRef.current.busMarkersById.set(vehicle.vehicleId, marker);
     }
-  }, [isPreview, loopLabelSettings, mapReady, onVehicleSelect, vehicleMarkers]);
+  }, [
+    isPreview,
+    loopLabelSettings,
+    mapReady,
+    onVehicleSelect,
+    scheduleTimingPending,
+    scheduleUnavailable,
+    vehicleMarkers,
+  ]);
 
   useEffect(() => {
     fitRouteBounds();

@@ -10,24 +10,27 @@ import {
   MAP_VEHICLE_TONE_BORDER_CLASS,
   MAP_VEHICLE_TONE_DOT_CLASS,
 } from "@/lib/mapVehicleList";
+import type { MapVehicleTimingContext } from "@/lib/mapVehicleList";
 import type { EstimatedVehiclePosition } from "@/lib/tfl/types";
 
 interface MapVehicleListItemProps {
   vehicle: EstimatedVehiclePosition;
   selected?: boolean;
+  timingContext?: MapVehicleTimingContext;
   onSelect: (vehicle: EstimatedVehiclePosition) => void;
 }
 
 export function MapVehicleListItem({
   vehicle,
   selected = false,
+  timingContext,
   onSelect,
 }: MapVehicleListItemProps): React.ReactElement {
   const tone = getMapVehicleTone(vehicle);
   const primaryLine = formatMapVehiclePrimaryLine(vehicle);
-  const statusLine = formatMapVehicleStatusLine(vehicle);
-  const badgeLabel = formatMapVehicleBadgeLabel(vehicle);
-  const ariaLabel = buildMapVehicleAriaLabel(vehicle);
+  const statusLine = formatMapVehicleStatusLine(vehicle, timingContext);
+  const badgeLabel = formatMapVehicleBadgeLabel(vehicle, timingContext);
+  const ariaLabel = buildMapVehicleAriaLabel(vehicle, timingContext);
 
   const handleClick = (): void => {
     onSelect(vehicle);

@@ -38,6 +38,8 @@ interface RouteMapModalProps {
   isMobile: boolean;
   location: UseMapUserLocationResult;
   highlightedStopId: string | null;
+  scheduleTimingPending?: boolean;
+  scheduleUnavailable?: boolean;
 }
 
 export const RouteMapModal = memo(function RouteMapModal({
@@ -53,6 +55,8 @@ export const RouteMapModal = memo(function RouteMapModal({
   isMobile,
   location,
   highlightedStopId,
+  scheduleTimingPending = false,
+  scheduleUnavailable = false,
 }: RouteMapModalProps): React.ReactElement {
   const titleId = useId();
   const [fitBoundsSignal, setFitBoundsSignal] = useState(0);
@@ -139,6 +143,8 @@ export const RouteMapModal = memo(function RouteMapModal({
             vehicles={vehicles}
             selectedVehicleId={selectedVehicleId}
             loopLabelSettings={loopLabelSettings}
+            scheduleTimingPending={scheduleTimingPending}
+            scheduleUnavailable={scheduleUnavailable}
             onVehicleSelect={onVehicleSelect}
             onStopSelect={onStopSelect}
             fitBoundsSignal={fitBoundsSignal}

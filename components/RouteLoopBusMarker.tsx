@@ -35,6 +35,7 @@ interface RouteLoopBusMarkerProps {
   layout?: LoopLayoutConfig;
   isSelected: boolean;
   markerSize?: number;
+  scheduleTimingPending?: boolean;
   onSelect: () => void;
 }
 
@@ -60,6 +61,7 @@ export const RouteLoopBusMarker = memo(function RouteLoopBusMarker({
   layout,
   isSelected,
   markerSize = 32,
+  scheduleTimingPending = false,
   onSelect,
 }: RouteLoopBusMarkerProps): React.ReactElement {
   const half = markerSize / 2;
@@ -76,10 +78,12 @@ export const RouteLoopBusMarker = memo(function RouteLoopBusMarker({
     ? `${POSSIBLE_GHOST_LABEL}, running number ${getGhostMarkerIconText(vehicle)}`
     : isTerminus
       ? vehicle.terminusLayoverLabel ?? "At terminus"
-      : scheduleAccessibleLabel(
-          vehicle.scheduleStatus,
-          vehicle.scheduleDeviationMinutes,
-        );
+      : scheduleTimingPending && vehicle.scheduleStatus === "unknown"
+        ? "Checking schedule timing"
+        : scheduleAccessibleLabel(
+            vehicle.scheduleStatus,
+            vehicle.scheduleDeviationMinutes,
+          );
 
   const label = isGhost
     ? getPossibleGhostMarkerLabel(vehicle)

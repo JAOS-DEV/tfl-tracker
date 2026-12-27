@@ -62,6 +62,7 @@ interface SchematicRouteLoopProps {
   selectedStopId: string | null;
   selectedVehicleId: string | null;
   isLoadingLiveData?: boolean;
+  scheduleTimingPending?: boolean;
 }
 
 function applyMobileLabels(
@@ -128,6 +129,7 @@ export const SchematicRouteLoop = memo(function SchematicRouteLoop({
   selectedStopId,
   selectedVehicleId,
   isLoadingLiveData = false,
+  scheduleTimingPending = false,
 }: SchematicRouteLoopProps): React.ReactElement {
   const isMobile = useMediaQuery("(max-width: 640px)");
   const layout = useMemo(
@@ -437,6 +439,7 @@ export const SchematicRouteLoop = memo(function SchematicRouteLoop({
                 layout={layout}
                 markerSize={markerSize}
                 isSelected={selectedVehicleId === vehicle.vehicleId}
+                scheduleTimingPending={scheduleTimingPending}
                 onSelect={() => onBusSelect(vehicle)}
               />
             );
@@ -447,7 +450,7 @@ export const SchematicRouteLoop = memo(function SchematicRouteLoop({
       {vehicles.length === 0 ? (
         <p className="mt-3 px-3 text-center text-sm text-zinc-500 sm:px-0 dark:text-zinc-400">
           {isLoadingLiveData
-            ? "Loading live vehicles…"
+            ? "Loading live buses…"
             : "No live vehicles detected right now."}
         </p>
       ) : null}

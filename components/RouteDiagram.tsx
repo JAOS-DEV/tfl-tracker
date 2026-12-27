@@ -25,6 +25,7 @@ interface RouteDiagramProps {
   stopDisruptionsByNaptanId?: Map<string, StopDisruption>;
   showTimingPoints?: boolean;
   isLoadingLiveData?: boolean;
+  scheduleTimingPending?: boolean;
   onStopSelect: (stop: NormalizedStop) => void;
 }
 
@@ -51,6 +52,7 @@ export function RouteDiagram({
   stopDisruptionsByNaptanId,
   showTimingPoints = false,
   isLoadingLiveData = false,
+  scheduleTimingPending = false,
   onStopSelect,
 }: RouteDiagramProps): React.ReactElement {
   const listRef = useRef<HTMLDivElement>(null);
@@ -180,6 +182,7 @@ export function RouteDiagram({
                 stopDisruption={stopDisruptionsByNaptanId?.get(stop.naptanId)}
                 showTimingPoints={showTimingPoints}
                 isLoadingLiveData={isLoadingLiveData}
+                scheduleTimingPending={scheduleTimingPending}
                 onSelect={onStopSelect}
               />
             </div>

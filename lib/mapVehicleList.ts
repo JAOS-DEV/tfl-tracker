@@ -4,8 +4,28 @@ import {
   POSSIBLE_GHOST_SHORT_LABEL,
 } from "@/lib/ghostDisplay";
 import { isRouteMapMarkerFaded } from "@/lib/routeMapMarkerStyles";
+import {
+  resolveScheduleTimingUiState,
+  type ScheduleTimingUiState,
+} from "@/lib/routeLoadingState";
 import type { EstimatedVehiclePosition } from "@/lib/tfl/types";
 import { resolveDisplayFleetNumber } from "@/lib/vehicleLabels";
+
+export interface MapVehicleTimingContext {
+  scheduleTimingPending?: boolean;
+  scheduleUnavailable?: boolean;
+}
+
+function timingUiState(
+  vehicle: EstimatedVehiclePosition,
+  context: MapVehicleTimingContext = {},
+): ScheduleTimingUiState {
+  return resolveScheduleTimingUiState({
+    vehicle,
+    scheduleTimingPending: context.scheduleTimingPending ?? false,
+    scheduleUnavailable: context.scheduleUnavailable ?? false,
+  });
+}
 
 export type MapVehicleTone =
   | "onTime"
@@ -62,6 +82,7 @@ export function getMapVehicleTone(
 
 export function formatMapVehicleBadgeLabel(
   vehicle: EstimatedVehiclePosition,
+  context: MapVehicleTimingContext = {},
 ): string {
   if (isPossibleGhostBus(vehicle)) {
     return "Ghost";
@@ -101,11 +122,20 @@ export function formatMapVehicleBadgeLabel(
     return "Early";
   }
 
+  const timingState = timingUiState(vehicle, context);
+  if (timingState === "pending") {
+    return "Checking…";
+  }
+  if (timingState === "unavailable") {
+    return "Unavailable";
+  }
+
   return "Unknown";
 }
 
 export function formatMapVehicleTimingLabel(
   vehicle: EstimatedVehiclePosition,
+  context: MapVehicleTimingContext = {},
 ): string {
   if (isPossibleGhostBus(vehicle)) {
     return (
@@ -130,7 +160,13 @@ export function formatMapVehicleTimingLabel(
     return vehicle.scheduleStatusLabel;
   }
 
-  const badge = formatMapVehicleBadgeLabel(vehicle);
+  const badge = formatMapVehicleBadgeLabel(vehicle, context);
+  if (badge === "Checking…") {
+    return "Checking timing…";
+  }
+  if (badge === "Unavailable") {
+    return "Schedule unavailable";
+  }
   return badge === "Unknown" ? "Unknown timing" : badge;
 }
 
@@ -164,12 +200,13 @@ export function formatMapVehiclePrimaryLine(
 
 export function formatMapVehicleStatusLine(
   vehicle: EstimatedVehiclePosition,
+  context: MapVehicleTimingContext = {},
 ): string {
   if (isPossibleGhostBus(vehicle)) {
-    return formatMapVehicleTimingLabel(vehicle);
+    return formatMapVehicleTimingLabel(vehicle, context);
   }
 
-  const timing = formatMapVehicleTimingLabel(vehicle);
+  const timing = formatMapVehicleTimingLabel(vehicle, context);
   const near =
     vehicle.matchedStopName ?? vehicle.nextStop?.name ?? undefined;
 
@@ -178,6 +215,7 @@ export function formatMapVehicleStatusLine(
 
 export function buildMapVehicleAriaLabel(
   vehicle: EstimatedVehiclePosition,
+  context: MapVehicleTimingContext = {},
 ): string {
   if (isPossibleGhostBus(vehicle)) {
     const run = runningNumber(vehicle);
@@ -224,7 +262,14 @@ export function buildMapVehicleAriaLabel(
   } else if (vehicle.scheduleStatus === "onTime") {
     parts.push("on time");
   } else {
-    parts.push("unknown timing");
+    const timingState = timingUiState(vehicle, context);
+    if (timingState === "pending") {
+      parts.push("checking timing");
+    } else if (timingState === "unavailable") {
+      parts.push("schedule unavailable");
+    } else {
+      parts.push("unknown timing");
+    }
   }
 
   const near = vehicle.matchedStopName ?? vehicle.nextStop?.name;

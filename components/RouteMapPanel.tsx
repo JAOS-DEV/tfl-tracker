@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { memo, useMemo, useState } from "react";
 import { DirectionSegmentedControl } from "@/components/DirectionSegmentedControl";
 import type { LoopMarkerLabelSettings } from "@/components/LoopMarkerInfoBadges";
+import { BusListSkeleton } from "@/components/LoadingSkeleton";
 import { MapLocationControls } from "@/components/MapLocationControls";
 import { MapVehicleListItem } from "@/components/MapVehicleListItem";
 import { useMapUserLocation } from "@/hooks/useMapUserLocation";
@@ -48,6 +49,10 @@ interface RouteMapPanelProps {
   onStopSelect?: (stop: NormalizedStop) => void;
   isMobile: boolean;
   isLoadingLiveData?: boolean;
+  scheduleTimingPending?: boolean;
+  scheduleUnavailable?: boolean;
+  liveDataError?: boolean;
+  onRetryLiveData?: () => void;
 }
 
 export const RouteMapPanel = memo(function RouteMapPanel({
@@ -61,6 +66,10 @@ export const RouteMapPanel = memo(function RouteMapPanel({
   onStopSelect,
   isMobile,
   isLoadingLiveData = false,
+  scheduleTimingPending = false,
+  scheduleUnavailable = false,
+  liveDataError = false,
+  onRetryLiveData,
 }: RouteMapPanelProps): React.ReactElement {
   const [mapExpanded, setMapExpanded] = useState(false);
   const mapAvailable = hasRouteMapGeometry(route, direction);
@@ -80,6 +89,13 @@ export const RouteMapPanel = memo(function RouteMapPanel({
     [vehicles, direction],
   );
   const highlightedStopId = location.nearestStop?.stop.naptanId ?? null;
+  const timingContext = {
+    scheduleTimingPending,
+    scheduleUnavailable,
+  };
+  const busListSummary = isLoadingLiveData
+    ? "Bus list"
+    : `Bus list (${vehicleMarkers.length})`;
 
   const handleStopSelect = (stop: NormalizedStop): void => {
     onStopSelect?.(stop);
@@ -108,6 +124,8 @@ export const RouteMapPanel = memo(function RouteMapPanel({
               vehicles={vehicles}
               selectedVehicleId={selectedVehicleId}
               loopLabelSettings={loopLabelSettings}
+              scheduleTimingPending={scheduleTimingPending}
+              scheduleUnavailable={scheduleUnavailable}
               onVehicleSelect={onVehicleSelect}
               userLocation={location.position}
               highlightedStopId={highlightedStopId}
@@ -131,26 +149,47 @@ export const RouteMapPanel = memo(function RouteMapPanel({
 
           <details className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
             <summary className="cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-200">
-              Bus list ({vehicleMarkers.length})
+              {busListSummary}
             </summary>
-            {vehicleMarkers.length > 0 ? (
+            {isLoadingLiveData ? (
+              <>
+                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+                  Loading live buses…
+                </p>
+                <BusListSkeleton />
+              </>
+            ) : vehicleMarkers.length > 0 ? (
               <ul className="mt-2 space-y-1.5">
                 {vehicleMarkers.map(({ vehicle }) => (
                   <MapVehicleListItem
-                    key={`summary-${vehicle.vehicleId}`}
+                    key={vehicle.vehicleId}
                     vehicle={vehicle}
                     selected={selectedVehicleId === vehicle.vehicleId}
+                    timingContext={timingContext}
                     onSelect={handleBusListSelect}
                   />
                 ))}
               </ul>
+            ) : liveDataError ? (
+              <div className="mt-2 space-y-2">
+                <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                  Could not load live buses.
+                </p>
+                {onRetryLiveData ? (
+                  <button
+                    type="button"
+                    onClick={onRetryLiveData}
+                    className="min-h-11 rounded-lg border border-zinc-300 px-3 text-sm font-medium text-zinc-700 dark:border-zinc-600 dark:text-zinc-200"
+                  >
+                    Retry
+                  </button>
+                ) : null}
+              </div>
             ) : (
               <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-                {isLoadingLiveData
-                  ? "Loading live buses…"
-                  : directionVehicleCount > 0
-                    ? "Live buses are available for this direction, but map positions aren't ready yet."
-                    : "No live buses to show for this direction right now."}
+                {directionVehicleCount > 0
+                  ? "Live buses are available for this direction, but map positions aren't ready yet."
+                  : "No live buses to show for this direction right now."}
               </p>
             )}
           </details>
@@ -175,6 +214,8 @@ export const RouteMapPanel = memo(function RouteMapPanel({
           isMobile={isMobile}
           location={location}
           highlightedStopId={highlightedStopId}
+          scheduleTimingPending={scheduleTimingPending}
+          scheduleUnavailable={scheduleUnavailable}
         />
       ) : null}
 

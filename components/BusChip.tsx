@@ -7,6 +7,7 @@ interface BusChipProps {
   vehicle?: EstimatedVehiclePosition;
   fleetLabel?: string | null;
   muted?: boolean;
+  scheduleTimingPending?: boolean;
 }
 
 export function BusChip({
@@ -14,6 +15,7 @@ export function BusChip({
   vehicle,
   fleetLabel = null,
   muted = false,
+  scheduleTimingPending = false,
 }: BusChipProps): React.ReactElement {
   const registration =
     prediction.vehicleRegistration ?? vehicle?.vehicleRegistration;
@@ -41,6 +43,10 @@ export function BusChip({
           {showSchedule ? (
             <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-black/20">
               {vehicle.scheduleStatusLabel}
+            </span>
+          ) : scheduleTimingPending && vehicle ? (
+            <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-black/20">
+              Checking timing…
             </span>
           ) : null}
           <span className="font-semibold">

@@ -13,8 +13,21 @@ import { loadIbusManifestClient } from "@/lib/ibusRouteSchedules";
 import { resolveLiveRunningDetailsForPredictions } from "@/lib/ibusLookup";
 import type { IbusRouteSchedule } from "@/lib/ibus/scheduleTypes";
 import { buildRouteIntelligence } from "@/lib/routeIntelligence";
+import {
+  buildRouteLoadingState,
+  type RouteLoadingState,
+} from "@/lib/routeLoadingState";
+import {
+  reconcileDisplayedRouteVehicles,
+  type IntelligenceDisplayAuthority,
+} from "@/lib/routeVehicleReconciliation";
+import { buildVehiclePositions } from "@/lib/routePositioning";
 import { MAX_ACTIVE_ROUTES, POLL_INTERVAL_MS } from "@/lib/storage";
-import type { ActiveRoute, RouteIntelligenceResult } from "@/lib/tfl/types";
+import type {
+  ActiveRoute,
+  EstimatedVehiclePosition,
+  RouteIntelligenceResult,
+} from "@/lib/tfl/types";
 
 export interface UseRouteIntelligenceOptions {
   includeScheduleMatching?: boolean;
@@ -31,9 +44,12 @@ interface UseRouteIntelligenceResult {
   sequenceQuery: ReturnType<typeof useRouteSequence>;
   arrivalsQuery: ReturnType<typeof useLineArrivals>;
   intelligence: RouteIntelligenceResult | null;
+  vehicles: EstimatedVehiclePosition[];
   routeSchedule: IbusRouteSchedule | undefined;
   now: Date;
   isCheckingSchedule: boolean;
+  loadingState: RouteLoadingState;
+  retryIntelligence: () => void;
 }
 
 export interface ResolvedRouteIntelligenceOptions {
@@ -158,13 +174,9 @@ export function useRouteIntelligence(
     () => getLoopLayout(isMobile, route),
     [isMobile, route],
   );
-  const debugScheduleRunningNos = useMemo(
-    () =>
-      includeLowConfidenceScheduleGhosts
-        ? parseDebugScheduleRunningNos()
-        : [],
-    [includeLowConfidenceScheduleGhosts],
-  );
+  const debugScheduleRunningNos = includeLowConfidenceScheduleGhosts
+    ? parseDebugScheduleRunningNos()
+    : [];
 
   const intelligenceQuery = useQuery({
     queryKey: [
@@ -185,11 +197,6 @@ export function useRouteIntelligence(
       debugScheduleRunningNos.join(","),
     ],
     queryFn: async () => {
-      const intelligenceClock = resolveIntelligenceClock(
-        arrivalsQuery.data,
-        arrivalsQuery.dataUpdatedAt,
-        Date.now(),
-      );
       const needsIbusManifest =
         enrichLiveIbusDetails ||
         (includeScheduleMatching && showScheduleGhosts);
@@ -221,8 +228,8 @@ export function useRouteIntelligence(
         route: route!,
         predictions,
         layout: loopLayout,
-        dataUpdatedAt: intelligenceClock.dataUpdatedAt,
-        now: intelligenceClock.now,
+        dataUpdatedAt: replayTrackingClock.dataUpdatedAt,
+        now: replayTrackingClock.now,
         trackingStates: predictionTracking.states,
         timetables: includeScheduleMatching ? timetables : {},
         includeScheduleMatching,
@@ -256,22 +263,96 @@ export function useRouteIntelligence(
           : undefined,
       });
     },
-    enabled: Boolean(routeId && route),
+    enabled: Boolean(routeId && route && arrivalsQuery.data),
     staleTime: POLL_INTERVAL_MS,
     placeholderData: keepPreviousData,
+  });
+
+  const provisionalVehicles = useMemo(() => {
+    if (!route || !arrivalsQuery.data) {
+      return [];
+    }
+    return buildVehiclePositions(predictions, route, loopLayout);
+  }, [arrivalsQuery.data, loopLayout, predictions, route]);
+
+  const intelligence = intelligenceQuery.data ?? null;
+  const intelligenceAuthority: IntelligenceDisplayAuthority =
+    intelligenceQuery.isError
+      ? "error"
+      : intelligenceQuery.isPlaceholderData
+        ? "placeholder"
+        : intelligence
+          ? "authoritative"
+          : "none";
+  const replaySimulatedNow = arrivalsQuery.data?.replay?.simulatedNow ?? null;
+  const vehicles = useMemo(() => {
+    const clock = resolveIntelligenceClock(
+      replaySimulatedNow ? { replay: { simulatedNow: replaySimulatedNow } } : undefined,
+      arrivalsQuery.dataUpdatedAt,
+      arrivalsQuery.dataUpdatedAt,
+    );
+    return reconcileDisplayedRouteVehicles({
+      provisionalVehicles,
+      intelligenceVehicles: intelligence?.vehicles,
+      authority: intelligenceAuthority,
+      trackingStates: predictionTracking.states,
+      dataUpdatedAt: clock.dataUpdatedAt,
+      now: clock.now,
+      route,
+      layout: loopLayout,
+    });
+  }, [
+    arrivalsQuery.dataUpdatedAt,
+    intelligence?.vehicles,
+    intelligenceAuthority,
+    loopLayout,
+    predictionTracking.states,
+    provisionalVehicles,
+    replaySimulatedNow,
+    route,
+  ]);
+  const schedulePending =
+    includeScheduleMatching &&
+    Boolean(route) &&
+    !routeSchedule &&
+    !routeScheduleQuery.isError &&
+    (routeScheduleQuery.isPending || routeScheduleQuery.isFetching);
+  const loadingState = buildRouteLoadingState({
+    hasRoute: Boolean(route),
+    routeError: sequenceQuery.isError,
+    hasLiveArrivals: arrivalsQuery.data !== undefined,
+    liveArrivalsError: arrivalsQuery.isError,
+    liveArrivalsFetching: arrivalsQuery.isFetching,
+    intelligenceReady:
+      intelligence !== null &&
+      !intelligenceQuery.isPlaceholderData &&
+      !intelligenceQuery.isError,
+    intelligencePlaceholder: intelligenceQuery.isPlaceholderData,
+    intelligenceError: intelligenceQuery.isError,
+    intelligenceFetching: intelligenceQuery.isFetching,
+    includeScheduleMatching,
+    hasRouteSchedule: Boolean(routeSchedule),
+    scheduleError: includeScheduleMatching && routeScheduleQuery.isError,
+    schedulePending,
+    enrichLiveIbusDetails,
   });
 
   return {
     route,
     sequenceQuery,
     arrivalsQuery,
-    intelligence: intelligenceQuery.data ?? null,
+    intelligence,
+    vehicles,
     routeSchedule: includeScheduleMatching ? routeSchedule : undefined,
     now: arrivalsQuery.data?.replay?.simulatedNow
       ? new Date(arrivalsQuery.data.replay.simulatedNow)
       : new Date(),
-    isCheckingSchedule:
-      includeScheduleMatching && routeScheduleQuery.isFetching,
+    isCheckingSchedule: loadingState.scheduleTimingPending,
+    loadingState,
+    retryIntelligence: () => {
+      void routeScheduleQuery.refetch();
+      void intelligenceQuery.refetch();
+    },
   };
 }
 

@@ -32,6 +32,8 @@ interface BusDetailsModalProps {
   predictionConfidence?: PredictionConfidence;
   movementDecision?: SmoothMovementDecision;
   showAdvancedDiagnostics?: boolean;
+  scheduleTimingPending?: boolean;
+  scheduleUnavailable?: boolean;
   onClose: () => void;
 }
 
@@ -59,6 +61,8 @@ const scheduleToneClasses = {
 
 function scheduleStatusDisplay(
   status: EstimatedVehiclePosition["scheduleStatus"],
+  scheduleTimingPending = false,
+  scheduleUnavailable = false,
 ): string {
   switch (status) {
     case "early":
@@ -68,6 +72,12 @@ function scheduleStatusDisplay(
     case "onTime":
       return "Estimated on time";
     default:
+      if (scheduleTimingPending) {
+        return "Checking schedule timings…";
+      }
+      if (scheduleUnavailable) {
+        return "Schedule unavailable";
+      }
       return "Schedule unknown";
   }
 }
@@ -174,6 +184,8 @@ export function BusDetailsModal({
   predictionConfidence = "normal",
   movementDecision,
   showAdvancedDiagnostics = false,
+  scheduleTimingPending = false,
+  scheduleUnavailable = false,
   onClose,
 }: BusDetailsModalProps): React.ReactElement | null {
   const shouldFetchDetails =
@@ -254,7 +266,11 @@ export function BusDetailsModal({
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-medium ${scheduleToneClasses[vehicle.scheduleStatus]}`}
               >
-                {scheduleStatusDisplay(vehicle.scheduleStatus)}
+                {scheduleStatusDisplay(
+                  vehicle.scheduleStatus,
+                  scheduleTimingPending,
+                  scheduleUnavailable,
+                )}
               </span>
             ) : null}
           </div>
@@ -410,7 +426,11 @@ export function BusDetailsModal({
             <span
               className={`rounded-full px-2.5 py-1 text-xs font-medium ${scheduleToneClasses[vehicle.scheduleStatus]}`}
             >
-              {scheduleStatusDisplay(vehicle.scheduleStatus)}
+              {scheduleStatusDisplay(
+                vehicle.scheduleStatus,
+                scheduleTimingPending,
+                scheduleUnavailable,
+              )}
             </span>
           </div>
           <dl className="mt-3 space-y-2 text-sm">
@@ -419,7 +439,11 @@ export function BusDetailsModal({
               <dd className="font-medium">
                 {vehicle.scheduleDeviationMinutes !== null
                   ? vehicle.scheduleStatusLabel
-                  : "Schedule match uncertain"}
+                  : scheduleTimingPending
+                    ? "Checking schedule timings…"
+                    : scheduleUnavailable
+                      ? "Schedule unavailable"
+                      : "Schedule match uncertain"}
               </dd>
             </div>
             {matchedStopDisplay ? (

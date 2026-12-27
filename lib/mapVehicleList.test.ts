@@ -141,6 +141,46 @@ describe("mapVehicleList", () => {
         }),
       ),
     ).toBe("Unknown timing · near Northcote Road");
+
+    expect(
+      formatMapVehicleBadgeLabel(
+        vehicle({
+          scheduleStatus: "unknown",
+          scheduleDeviationMinutes: null,
+          adherence: "unknown",
+          scheduleStatusLabel: "Schedule ?",
+        }),
+        { scheduleTimingPending: true },
+      ),
+    ).toBe("Checking…");
+    expect(
+      formatMapVehicleStatusLine(
+        vehicle({
+          scheduleStatus: "unknown",
+          scheduleDeviationMinutes: null,
+          scheduleStatusLabel: "Schedule ?",
+          vehicleRegistration: "LV24EUH",
+          ibusRunningNo: undefined,
+          ibusFleetNo: undefined,
+          nextStop: {
+            id: "1",
+            name: "Putney Leisure Centre",
+            naptanId: "1",
+            isTimingPoint: false,
+          },
+        }),
+        { scheduleTimingPending: true },
+      ),
+    ).toBe("Checking timing… · near Putney Leisure Centre");
+    expect(
+      formatMapVehiclePrimaryLine(
+        vehicle({
+          vehicleRegistration: "LV24EUH",
+          ibusRunningNo: undefined,
+          ibusFleetNo: undefined,
+        }),
+      ),
+    ).toBe("LV24EUH");
   });
 
   it("formats ghost bus wording", () => {
