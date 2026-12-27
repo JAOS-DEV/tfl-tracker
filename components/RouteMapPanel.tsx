@@ -220,8 +220,8 @@ export const RouteMapPanel = memo(function RouteMapPanel({
       ) : null}
 
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        Geographic map view uses stop coordinates from the route sequence. For a
-        fully accessible stop-by-stop view, use the List tab.
+        Geographic map view uses stop coordinates from the route sequence. Tap a
+        stop to see live arrivals.
       </p>
     </div>
   );

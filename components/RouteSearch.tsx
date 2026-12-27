@@ -17,6 +17,7 @@ import {
   NEARBY_STOPS_PAGE_SIZE,
   requestCurrentPosition,
 } from "@/lib/nearbyStops";
+import { formatRecentRouteLabel } from "@/lib/recentRouteLabel";
 import type { StopDetailTarget } from "@/lib/stopDetail";
 import { formatStopSearchSubtitle, formatStopTitle } from "@/lib/stopDisplay";
 import {
@@ -778,7 +779,7 @@ export function RouteSearch({
                   }}
                   className="min-h-11 rounded-full px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 >
-                  {route.routeId} · {route.routeName}
+                  {formatRecentRouteLabel(route.routeId, route.routeName)}
                 </button>
                 <button
                   type="button"

@@ -42,6 +42,7 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Discover routes & stops/i)).toBeInTheDocument();
     expect(screen.getByText(/Powered by TfL Open Data/i)).toBeInTheDocument();
+    expect(screen.getByText(/Where's My Bus\? · v1\.0\.0/)).toBeInTheDocument();
   });
 
   it("renders route search before saved local data finishes hydrating", () => {

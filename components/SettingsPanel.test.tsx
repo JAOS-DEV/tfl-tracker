@@ -28,7 +28,7 @@ describe("SettingsPanel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps Map/Loop/List default view control and Map as the fresh default", () => {
+  it("offers only Map and Loop as default views and keeps Map as the fresh default", () => {
     render(<SettingsPanel isOpen onClose={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "Map" })).toHaveAttribute(
@@ -39,16 +39,32 @@ describe("SettingsPanel", () => {
       "aria-pressed",
       "false",
     );
-    expect(screen.getByRole("button", { name: "List" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(screen.queryByRole("button", { name: "List" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Loop" }));
     expect(screen.getByRole("button", { name: "Loop" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+  });
+
+  it("treats a saved List default view as Map", () => {
+    window.localStorage.setItem(
+      STORAGE_KEYS.displaySettings,
+      JSON.stringify({
+        ...DEFAULT_DISPLAY_SETTINGS,
+        defaultVisualMode: "list",
+        showHistoryInline: true,
+      }),
+    );
+
+    render(<SettingsPanel isOpen onClose={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("checkbox", { name: "Show history inline" })).toBeChecked();
   });
 
   it("restores Map as default view after reset app to defaults", () => {

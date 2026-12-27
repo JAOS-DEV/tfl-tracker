@@ -135,12 +135,6 @@ export function SettingsPanel({
                 label="Loop"
                 onSelect={updateDefaultVisualMode}
               />
-              <SegmentedOption
-                value="list"
-                current={settings.defaultVisualMode}
-                label="List"
-                onSelect={updateDefaultVisualMode}
-              />
             </div>
           </div>
 

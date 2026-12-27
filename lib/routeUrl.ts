@@ -57,7 +57,11 @@ export function serializeRoutesParam(routeIds: string[]): string | null {
 }
 
 export function parseViewParam(viewParam: string | null): RouteVisualMode | undefined {
-  if (viewParam === "loop" || viewParam === "list" || viewParam === "map") {
+  if (viewParam === "list") {
+    return "map";
+  }
+
+  if (viewParam === "loop" || viewParam === "map") {
     return viewParam;
   }
   return undefined;

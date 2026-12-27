@@ -5,6 +5,7 @@ import {
   buildStopSearchUrl,
   parseAppUrlState,
   parseRoutesParam,
+  parseViewParam,
   serializeRoutesParam,
 } from "@/lib/routeUrl";
 
@@ -78,6 +79,23 @@ describe("buildStopSearchUrl", () => {
   });
 });
 
+describe("parseViewParam", () => {
+  it("maps legacy list links to map", () => {
+    expect(parseViewParam("list")).toBe("map");
+  });
+
+  it("preserves map and loop view params", () => {
+    expect(parseViewParam("map")).toBe("map");
+    expect(parseViewParam("loop")).toBe("loop");
+  });
+
+  it("ignores invalid or unknown view params", () => {
+    expect(parseViewParam("diagram")).toBeUndefined();
+    expect(parseViewParam("")).toBeUndefined();
+    expect(parseViewParam(null)).toBeUndefined();
+  });
+});
+
 describe("parseAppUrlState", () => {
   it("parses routes, view, and stop params together", () => {
     const params = new URLSearchParams("routes=337,220&view=map&stop=490000001A");
@@ -85,6 +103,15 @@ describe("parseAppUrlState", () => {
       routeIds: ["337", "220"],
       view: "map",
       stopPointId: "490000001A",
+    });
+  });
+
+  it("opens legacy list links in map view", () => {
+    const params = new URLSearchParams("routes=337&view=list");
+    expect(parseAppUrlState(params)).toEqual({
+      routeIds: ["337"],
+      view: "map",
+      stopPointId: undefined,
     });
   });
 });

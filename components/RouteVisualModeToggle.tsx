@@ -8,7 +8,6 @@ interface RouteVisualModeToggleProps {
 const VIEW_OPTIONS = [
   { value: "map", label: "Map" },
   { value: "loop", label: "Loop" },
-  { value: "list", label: "List" },
 ] as const satisfies ReadonlyArray<{
   value: RouteVisualMode;
   label: string;
@@ -20,7 +19,7 @@ export function RouteVisualModeToggle({
 }: RouteVisualModeToggleProps): React.ReactElement {
   return (
     <div
-      className="inline-flex rounded-lg border border-zinc-200 p-1 dark:border-zinc-700"
+      className="flex w-full rounded-lg border border-zinc-200 p-1 dark:border-zinc-700"
       role="tablist"
       aria-label="Route view"
     >
@@ -31,7 +30,7 @@ export function RouteVisualModeToggle({
           role="tab"
           aria-selected={mode === option.value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 rounded-md px-3 py-1.5 text-sm ${
+          className={`min-h-11 flex-1 rounded-md px-3 py-1.5 text-sm ${
             mode === option.value
               ? "bg-sky-600 text-white"
               : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"

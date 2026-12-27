@@ -1,6 +1,5 @@
 import { HEADWAY_THRESHOLDS } from "@/lib/constants";
 import type {
-  HeadwayInfo,
   NormalizedVehiclePrediction,
   RouteAlertBadge,
   RouteSummaryStats,
@@ -33,23 +32,6 @@ function calculateGapsMinutes(
   }
 
   return gaps;
-}
-
-export function calculateHeadway(
-  predictions: NormalizedVehiclePrediction[],
-): HeadwayInfo {
-  if (predictions.length === 0) {
-    return { nextMinutes: null, gapMinutes: null };
-  }
-
-  const sorted = sortByArrival(predictions);
-  const nextMinutes = Math.max(0, Math.round(sorted[0].timeToStation / 60));
-  const gaps = calculateGapsMinutes(predictions);
-
-  return {
-    nextMinutes,
-    gapMinutes: gaps[0] ?? null,
-  };
 }
 
 function findBusiestStop(

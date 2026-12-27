@@ -37,7 +37,7 @@ describe("displaySettings", () => {
     expect(settings.defaultVisualMode).toBe("map");
   });
 
-  it("preserves direct toggles when stored", () => {
+  it("migrates a saved List preference to Map without clearing other settings", () => {
     const settings = normalizeDisplaySettings({
       defaultVisualMode: "list",
       showServiceDetailsInline: true,
@@ -46,7 +46,7 @@ describe("displaySettings", () => {
       smoothBusMovement: false,
     });
 
-    expect(settings.defaultVisualMode).toBe("list");
+    expect(settings.defaultVisualMode).toBe("map");
     expect(settings.showServiceDetailsInline).toBe(true);
     expect(settings.showHistoryInline).toBe(true);
     expect(settings.showAdvancedDiagnostics).toBe(true);

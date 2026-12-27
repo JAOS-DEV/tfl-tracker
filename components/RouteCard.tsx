@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { BusDetailsModal } from "@/components/BusDetailsModal";
 import { AfterMidnightReplayBanner } from "@/components/AfterMidnightReplayBanner";
-import { DirectionSegmentedControl } from "@/components/DirectionSegmentedControl";
 import { ErrorState } from "@/components/ErrorState";
 import { RouteCardActionBar } from "@/components/RouteCardActionBar";
 import { RouteCardMoreMenu } from "@/components/RouteCardMoreMenu";
@@ -12,7 +11,6 @@ import { RouteCardSkeleton } from "@/components/LoadingSkeleton";
 import { MobileBottomSheet } from "@/components/MobileBottomSheet";
 import { RouteAlertBadges } from "@/components/RouteAlertBadges";
 import { RouteAlertSettings } from "@/components/RouteAlertSettings";
-import { RouteDiagram } from "@/components/RouteDiagram";
 import { RouteHistoryPanel } from "@/components/RouteHistoryPanel";
 import { ServiceHealthCard } from "@/components/ServiceHealthCard";
 import { StatusChipRow } from "@/components/StatusChipRow";
@@ -429,8 +427,8 @@ export const RouteCard = memo(function RouteCard({
     );
   }
 
-  const listHeaderDestination = getRouteCardHeaderLabel(displayRoute ?? route, {
-    visualMode: "list",
+  const mapHeaderDestination = getRouteCardHeaderLabel(displayRoute ?? route, {
+    visualMode: "map",
     selectedDirection,
     variant: isMobile ? "mobile" : "desktop",
   });
@@ -467,7 +465,7 @@ export const RouteCard = memo(function RouteCard({
                 <LoopHeaderDestination route={displayRoute ?? route} />
               ) : (
                 <p className="truncate text-sm font-semibold text-zinc-900 sm:text-base dark:text-zinc-100">
-                  {listHeaderDestination}
+                  {mapHeaderDestination}
                 </p>
               )}
             </div>
@@ -558,11 +556,7 @@ export const RouteCard = memo(function RouteCard({
         {isExpanded ? (
           <div
             className={
-              visualMode === "loop"
-                ? "space-y-3 sm:space-y-4"
-                : visualMode === "map"
-                  ? "space-y-4"
-                  : "space-y-4 p-4"
+              visualMode === "loop" ? "space-y-3 sm:space-y-4" : "space-y-4"
             }
           >
             <div
@@ -631,7 +625,7 @@ export const RouteCard = memo(function RouteCard({
                   scheduleTimingPending={scheduleTimingPending}
                 />
               </div>
-            ) : visualMode === "map" && route ? (
+            ) : (
               <RouteMapPanel
                 route={displayRoute ?? route}
                 direction={selectedDirection}
@@ -651,37 +645,11 @@ export const RouteCard = memo(function RouteCard({
                   retryIntelligence();
                 }}
               />
-            ) : (
-              <div className="px-4">
-                <DirectionSegmentedControl
-                  route={displayRoute ?? route}
-                  selectedDirection={selectedDirection}
-                  onChange={setSelectedDirection}
-                  variant={isMobile ? "mobile" : "desktop"}
-                />
-                <div className="mt-4">
-                  <h3 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                    {getDirectionLabel(displayRoute ?? route, selectedDirection)}
-                  </h3>
-                  <RouteDiagram
-                    key={`${activeRoute.routeId}-${selectedDirection}`}
-                    route={displayRoute ?? route}
-                    direction={selectedDirection}
-                    predictions={arrivalsQuery.data?.predictions ?? []}
-                    vehicles={vehicles}
-                    stopDisruptionsByNaptanId={stopDisruptionsByNaptanId}
-                    showTimingPoints={displaySettings.showTimingPoints}
-                    isLoadingLiveData={isLoadingLiveData}
-                    scheduleTimingPending={scheduleTimingPending}
-                    onStopSelect={setSelectedStop}
-                  />
-                </div>
-              </div>
             )}
 
             <div
               className={`space-y-3 ${
-                visualMode === "loop" ? "px-3 sm:px-4" : visualMode === "map" ? "px-4" : ""
+                visualMode === "loop" ? "px-3 sm:px-4" : "px-4"
               }`}
             >
               <RouteVisualModeToggle mode={visualMode} onChange={setVisualMode} />
@@ -717,8 +685,8 @@ export const RouteCard = memo(function RouteCard({
           </div>
         ) : (
           <div className="border-t border-zinc-200 px-4 py-3 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-            Tap this route header to expand or collapse the live loop, stop
-            list, and service details. You can also use the ⋯ menu.
+            Tap this route header to expand or collapse the live map, loop, and
+            service details. You can also use the ⋯ menu.
           </div>
         )}
       </article>
