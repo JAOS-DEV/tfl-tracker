@@ -125,7 +125,9 @@ export const RouteCard = memo(function RouteCard({
     sequenceQuery,
     arrivalsQuery,
     intelligence,
-    isCheckingSchedule,
+    vehicles: intelligenceVehicles,
+    loadingState,
+    retryIntelligence,
   } = useRouteIntelligence(activeRoute.routeId, {
     includeScheduleMatching: isExpanded,
     fetchTimetable: false,
@@ -173,10 +175,7 @@ export const RouteCard = memo(function RouteCard({
     isExpanded,
   );
 
-  const vehicles = useMemo(
-    () => intelligence?.vehicles ?? [],
-    [intelligence?.vehicles],
-  );
+  const vehicles = intelligenceVehicles;
   const prefersReducedMotion = usePrefersReducedMotion();
   const { displayPositions, movementDecisions } = useSmoothBusMarkers(
     activeRoute.routeId,
@@ -198,8 +197,9 @@ export const RouteCard = memo(function RouteCard({
       displaySettings.globalAlertDefaults,
     );
 
-  const isLoadingLiveData =
-    arrivalsQuery.isLoading && arrivalsQuery.data === undefined;
+  const isLoadingLiveData = loadingState.isInitialLiveLoading;
+  const scheduleTimingPending = loadingState.scheduleTimingPending;
+  const scheduleUnavailable = loadingState.scheduleUnavailable;
 
   const userAlerts = useMemo(() => {
     if (isLoadingLiveData || !serviceHealth) {
@@ -213,13 +213,25 @@ export const RouteCard = memo(function RouteCard({
       return [
         {
           id: "loading",
-          label: "Loading live data…",
+          label: "Loading live buses…",
           variant: "info" as const,
         },
       ];
     }
-    if (!serviceHealth) {
+    if (arrivalsQuery.isError && arrivalsQuery.data === undefined) {
       return [];
+    }
+    if (!serviceHealth) {
+      const liveCount = vehicles.filter(
+        (vehicle) => !vehicle.isScheduledGhostCandidate,
+      ).length;
+      return [
+        {
+          id: "live-count",
+          label: liveCount === 1 ? "1 bus" : `${liveCount} buses`,
+          variant: liveCount > 0 ? ("good" as const) : ("muted" as const),
+        },
+      ];
     }
     const summary = buildServiceHealthSummary(serviceHealth, {
       isFetching: arrivalsQuery.isFetching,
@@ -235,7 +247,10 @@ export const RouteCard = memo(function RouteCard({
   }, [
     serviceHealth,
     arrivalsQuery.isFetching,
+    arrivalsQuery.isError,
+    arrivalsQuery.data,
     isLoadingLiveData,
+    vehicles,
   ]);
 
   useRouteHistoryRecorder(
@@ -523,6 +538,14 @@ export const RouteCard = memo(function RouteCard({
               isRefetching={arrivalsQuery.isRefetching}
               isError={arrivalsQuery.isError}
               compact={isMobile}
+              isInitialLoading={loadingState.isInitialLiveLoading}
+              initialLoadingMessage={loadingState.statusMessage}
+              supplementalStatusMessage={
+                !loadingState.isInitialLiveLoading &&
+                !loadingState.isBackgroundRefresh
+                  ? loadingState.statusMessage
+                  : null
+              }
               onRefresh={handleLiveRefresh}
             />
           </div>
@@ -571,18 +594,10 @@ export const RouteCard = memo(function RouteCard({
                   }}
                 />
               ) : null}
-              {arrivalsQuery.isLoading ? (
-                <p className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
-                  Loading live bus data…
-                </p>
-              ) : arrivalsQuery.isFetching ? (
+              {loadingState.phase === "partial-unavailable" ? (
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Updating live bus data…
-                </p>
-              ) : null}
-              {isCheckingSchedule ? (
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Checking schedule data for possible ghosts…
+                  Live buses are shown, but some vehicle or schedule details
+                  could not be loaded.
                 </p>
               ) : null}
             </div>
@@ -613,6 +628,7 @@ export const RouteCard = memo(function RouteCard({
                   selectedStopId={selectedStop?.naptanId ?? null}
                   selectedVehicleId={selectedVehicle?.vehicleId ?? null}
                   isLoadingLiveData={isLoadingLiveData}
+                  scheduleTimingPending={scheduleTimingPending}
                 />
               </div>
             ) : visualMode === "map" && route ? (
@@ -627,6 +643,13 @@ export const RouteCard = memo(function RouteCard({
                 onStopSelect={setSelectedStop}
                 isMobile={isMobile}
                 isLoadingLiveData={isLoadingLiveData}
+                scheduleTimingPending={scheduleTimingPending}
+                scheduleUnavailable={scheduleUnavailable}
+                liveDataError={arrivalsQuery.isError}
+                onRetryLiveData={() => {
+                  void arrivalsQuery.refetch();
+                  retryIntelligence();
+                }}
               />
             ) : (
               <div className="px-4">
@@ -649,6 +672,7 @@ export const RouteCard = memo(function RouteCard({
                     stopDisruptionsByNaptanId={stopDisruptionsByNaptanId}
                     showTimingPoints={displaySettings.showTimingPoints}
                     isLoadingLiveData={isLoadingLiveData}
+                    scheduleTimingPending={scheduleTimingPending}
                     onStopSelect={setSelectedStop}
                   />
                 </div>
@@ -798,6 +822,8 @@ export const RouteCard = memo(function RouteCard({
             : undefined
         }
         showAdvancedDiagnostics={displaySettings.showAdvancedDiagnostics}
+        scheduleTimingPending={scheduleTimingPending}
+        scheduleUnavailable={scheduleUnavailable}
         onClose={() => setSelectedVehicle(null)}
       />
     </>

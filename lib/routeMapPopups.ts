@@ -7,7 +7,11 @@ import {
   isPossibleGhostBus,
   POSSIBLE_GHOST_LABEL,
 } from "@/lib/ghostDisplay";
-import { buildMapVehicleAriaLabel } from "@/lib/mapVehicleList";
+import {
+  buildMapVehicleAriaLabel,
+  formatMapVehicleTimingLabel,
+  type MapVehicleTimingContext,
+} from "@/lib/mapVehicleList";
 import type { GeographicStop } from "@/lib/routeMapGeometry";
 import type {
   EstimatedVehiclePosition,
@@ -37,7 +41,10 @@ function popupRow(text: string): string {
   return `<div class="route-map-popup-row">${text}</div>`;
 }
 
-function buildTimingLine(vehicle: EstimatedVehiclePosition): string | null {
+function buildTimingLine(
+  vehicle: EstimatedVehiclePosition,
+  timingContext: MapVehicleTimingContext = {},
+): string | null {
   if (isPossibleGhostBus(vehicle)) {
     return null;
   }
@@ -49,12 +56,17 @@ function buildTimingLine(vehicle: EstimatedVehiclePosition): string | null {
     return vehicle.scheduleStatusLabel;
   }
 
+  if (timingContext.scheduleTimingPending || timingContext.scheduleUnavailable) {
+    return formatMapVehicleTimingLabel(vehicle, timingContext);
+  }
+
   return null;
 }
 
 export function buildBusPopupHtml(
   vehicle: EstimatedVehiclePosition,
   loopLabelSettings: LoopMarkerLabelSettings,
+  timingContext: MapVehicleTimingContext = {},
 ): string {
   if (isPossibleGhostBus(vehicle)) {
     const run = getGhostMarkerIconText(vehicle);
@@ -93,7 +105,7 @@ export function buildBusPopupHtml(
     rows.push(popupRow(escapeHtml(formatRunningNumberLabel(runningNo))));
   }
 
-  const timing = buildTimingLine(vehicle);
+  const timing = buildTimingLine(vehicle, timingContext);
   if (timing) {
     rows.push(popupRow(escapeHtml(timing)));
   }
@@ -112,8 +124,9 @@ export function buildBusPopupHtml(
 export function buildBusPopupWithActionHtml(
   vehicle: EstimatedVehiclePosition,
   loopLabelSettings: LoopMarkerLabelSettings,
+  timingContext: MapVehicleTimingContext = {},
 ): string {
-  return `${buildBusPopupHtml(vehicle, loopLabelSettings)}<div class="route-map-leaflet-popup-action"><button type="button" data-vehicle-id="${escapeHtml(vehicle.vehicleId)}" data-vehicle-action="full-info" class="route-map-stop-action">Full info</button></div>`;
+  return `${buildBusPopupHtml(vehicle, loopLabelSettings, timingContext)}<div class="route-map-leaflet-popup-action"><button type="button" data-vehicle-id="${escapeHtml(vehicle.vehicleId)}" data-vehicle-action="full-info" class="route-map-stop-action">Full info</button></div>`;
 }
 
 export function buildVehicleMapLabelHtml(
@@ -163,6 +176,9 @@ export function buildStopPopupWithActionHtml(
   return `${buildStopPopupHtml(stop, route, direction)}<div class="route-map-leaflet-popup-action"><button type="button" data-stop-naptan="${escapeHtml(stop.naptanId)}" data-stop-action="view-arrivals" class="route-map-stop-action">View arrivals</button></div>`;
 }
 
-export function buildBusAriaLabel(vehicle: EstimatedVehiclePosition): string {
-  return buildMapVehicleAriaLabel(vehicle);
+export function buildBusAriaLabel(
+  vehicle: EstimatedVehiclePosition,
+  timingContext: MapVehicleTimingContext = {},
+): string {
+  return buildMapVehicleAriaLabel(vehicle, timingContext);
 }

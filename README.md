@@ -119,6 +119,8 @@ Terminus layover state
 Service health metrics + user-configurable alerts
 ```
 
+Live buses appear as soon as route geometry and TfL arrivals are available. Running numbers, fleet details, and trusted schedule colours then fill in as iBus enrichment and matching complete. While those later stages are still running, the route card shows a compact status such as **Loading live buses…**, **Loading vehicle details…**, or **Checking schedule timings…**. A definitive **Unknown timing** label is used only after schedule matching has finished. Background 30-second refreshes keep the latest live positions on screen and reuse previous enrichment only when the same vehicle is still on a compatible journey.
+
 **Lite mode** (collapsed cards and multi-route dashboard summary) skips heavy schedule matching and ghost generation to keep polling cheap when you have several routes open.
 
 ### Bus markers on the loop

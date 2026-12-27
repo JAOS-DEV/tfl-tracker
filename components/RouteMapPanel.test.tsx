@@ -458,11 +458,49 @@ describe("RouteMapPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByText(/Bus list \(0\)/i));
+    fireEvent.click(screen.getByText(/^Bus list$/i));
     expect(screen.getByText(/Loading live buses/i)).toBeInTheDocument();
     expect(
       screen.queryByText(/No live buses to show for this direction right now/i),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bus list \(0\)/i)).not.toBeInTheDocument();
+  });
+
+  it("shows checking timing on partially enriched live buses", () => {
+    render(
+      <RouteMapPanel
+        route={routeWithGeometry}
+        direction="outbound"
+        onDirectionChange={vi.fn()}
+        vehicles={[
+          {
+            ...liveVehicle,
+            scheduleStatus: "unknown",
+            scheduleStatusLabel: "Schedule ?",
+            scheduleDeviationMinutes: null,
+            scheduleMatchConfidence: "unknown",
+            adherence: "unknown",
+            ibusRunningNo: undefined,
+            ibusFleetNo: undefined,
+            vehicleRegistration: "LV24EUH",
+          },
+        ]}
+        selectedVehicleId={null}
+        loopLabelSettings={{
+          showRegistration: true,
+          showFleetNumber: true,
+          showRunningNumber: true,
+        }}
+        onVehicleSelect={vi.fn()}
+        isMobile={false}
+        scheduleTimingPending
+      />,
+    );
+
+    fireEvent.click(screen.getByText(/Bus list \(1\)/i));
+    expect(screen.getByText("LV24EUH")).toBeInTheDocument();
+    expect(screen.getByText(/Checking timing/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Unknown timing/i)).not.toBeInTheDocument();
   });
 
   it("shows an empty state when there are no buses for the direction", () => {

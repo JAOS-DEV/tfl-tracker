@@ -21,6 +21,7 @@ interface StopRowProps {
   stopDisruption?: StopDisruption;
   showTimingPoints?: boolean;
   isLoadingLiveData?: boolean;
+  scheduleTimingPending?: boolean;
   onSelect: (stop: NormalizedStop) => void;
 }
 
@@ -34,6 +35,7 @@ export function StopRow({
   stopDisruption,
   showTimingPoints = false,
   isLoadingLiveData = false,
+  scheduleTimingPending = false,
   onSelect,
 }: StopRowProps): React.ReactElement {
   const headway = calculateHeadway(predictions);
@@ -152,6 +154,10 @@ export function StopRow({
                   predictionIndex,
                 )}
                 prediction={prediction}
+                vehicle={vehiclesAtStop.find(
+                  (vehicle) => vehicle.vehicleId === prediction.vehicleId,
+                )}
+                scheduleTimingPending={scheduleTimingPending}
               />
             ))}
           </div>

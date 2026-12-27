@@ -12,7 +12,7 @@ describe("routeMapLeafletStyles", () => {
     const globalStyles = readFileSync(
       resolve(process.cwd(), "app/globals.css"),
       "utf8",
-    );
+    ).replaceAll("\r\n", "\n");
 
     expect(globalStyles).toContain(
       `.route-map-stop-label,\n.route-map-vehicle-label {\n  visibility: hidden;`,

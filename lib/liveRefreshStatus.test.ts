@@ -90,6 +90,23 @@ describe("liveRefreshStatus", () => {
     expect(display.refreshDisabled).toBe(false);
   });
 
+  it("uses initial loading copy instead of refresh wording", () => {
+    const display = buildLiveRefreshDisplay({
+      dataUpdatedAt: undefined,
+      now: UPDATED_AT,
+      isFetching: true,
+      isRefetching: false,
+      isError: false,
+      isInitialLoading: true,
+      initialLoadingMessage: "Loading live buses…",
+    });
+
+    expect(display.statusLabel).toBe("Loading live buses…");
+    expect(display.updatedAgoLabel).toBeNull();
+    expect(display.nextRefreshLabel).toBeNull();
+    expect(display.refreshButtonLabel).toBe("Loading…");
+  });
+
   it("builds refreshing display without refresh button state", () => {
     const display = buildLiveRefreshDisplay({
       dataUpdatedAt: UPDATED_AT,

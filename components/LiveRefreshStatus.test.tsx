@@ -36,6 +36,23 @@ describe("LiveRefreshStatus", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows initial loading copy without treating it as a refresh", () => {
+    render(
+      <LiveRefreshStatus
+        routeId="337"
+        isFetching={true}
+        isRefetching={false}
+        isInitialLoading
+        initialLoadingMessage="Loading live buses…"
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Loading live buses…")).toBeInTheDocument();
+    expect(screen.queryByText("Refreshing live data…")).not.toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+  });
+
   it("shows refreshing state without refresh button", () => {
     render(
       <LiveRefreshStatus

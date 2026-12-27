@@ -16,6 +16,9 @@ export interface LiveRefreshDisplayInput {
   staleAfterMs?: number;
   veryStaleAfterMs?: number;
   manualRefreshCooldownRemainingMs?: number;
+  initialLoadingMessage?: string | null;
+  isInitialLoading?: boolean;
+  supplementalStatusMessage?: string | null;
 }
 
 export interface LiveRefreshDisplay {
@@ -151,7 +154,9 @@ export function buildLiveRefreshDisplay(
   const refetchIntervalMs = input.refetchIntervalMs ?? POLL_INTERVAL_MS;
   const staleAfterMs = input.staleAfterMs ?? LIVE_REFRESH_STALE_AFTER_MS;
   const veryStaleAfterMs = input.veryStaleAfterMs ?? LIVE_REFRESH_VERY_STALE_AFTER_MS;
-  const isRefreshing = input.isFetching || input.isRefetching;
+  const isInitialLoading = Boolean(input.isInitialLoading);
+  const isRefreshing =
+    !isInitialLoading && (input.isFetching || input.isRefetching);
   const cooldownRemainingMs = input.manualRefreshCooldownRemainingMs ?? 0;
   const isOnCooldown = cooldownRemainingMs > 0;
 
@@ -163,13 +168,22 @@ export function buildLiveRefreshDisplay(
     veryStaleAfterMs,
   });
 
-  const statusLabel = getLiveStatusLabel(freshnessLevel, isRefreshing);
+  const statusLabel = isInitialLoading
+    ? (input.initialLoadingMessage ?? "Loading live buses…")
+    : (input.supplementalStatusMessage ??
+      getLiveStatusLabel(freshnessLevel, isRefreshing));
   const showStatusLabel =
-    isRefreshing || freshnessLevel !== "live";
-  const updatedAgoLabel = formatUpdatedAgoLabel(input.dataUpdatedAt, input.now);
+    isInitialLoading ||
+    Boolean(input.supplementalStatusMessage) ||
+    isRefreshing ||
+    freshnessLevel !== "live";
+  const updatedAgoLabel = isInitialLoading
+    ? null
+    : formatUpdatedAgoLabel(input.dataUpdatedAt, input.now);
 
   let nextRefreshLabel: string | null = null;
   if (
+    !isInitialLoading &&
     !isRefreshing &&
     !isOnCooldown &&
     (freshnessLevel === "live" || freshnessLevel === "soft-stale")
@@ -182,7 +196,7 @@ export function buildLiveRefreshDisplay(
   }
 
   let refreshDisabledReason: LiveRefreshDisplay["refreshDisabledReason"] = null;
-  if (isRefreshing) {
+  if (isInitialLoading || isRefreshing) {
     refreshDisabledReason = "refreshing";
   } else if (isOnCooldown) {
     refreshDisabledReason = "cooldown";
@@ -202,6 +216,10 @@ export function buildLiveRefreshDisplay(
     refreshDisabled: refreshDisabledReason !== null,
     refreshDisabledReason,
     cooldownLabel,
-    refreshButtonLabel: isRefreshing ? "Refreshing…" : "Refresh",
+    refreshButtonLabel: isInitialLoading
+      ? "Loading…"
+      : isRefreshing
+        ? "Refreshing…"
+        : "Refresh",
   };
 }

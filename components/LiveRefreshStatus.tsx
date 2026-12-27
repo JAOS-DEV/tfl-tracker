@@ -22,6 +22,9 @@ interface LiveRefreshStatusProps {
   veryStaleAfterMs?: number;
   manualRefreshCooldownMs?: number;
   compact?: boolean;
+  isInitialLoading?: boolean;
+  initialLoadingMessage?: string | null;
+  supplementalStatusMessage?: string | null;
   onRefresh: () => void | Promise<unknown>;
 }
 
@@ -36,6 +39,9 @@ export function LiveRefreshStatus({
   veryStaleAfterMs = LIVE_REFRESH_VERY_STALE_AFTER_MS,
   manualRefreshCooldownMs = LIVE_REFRESH_MANUAL_COOLDOWN_MS,
   compact = false,
+  isInitialLoading = false,
+  initialLoadingMessage = null,
+  supplementalStatusMessage = null,
   onRefresh,
 }: LiveRefreshStatusProps): React.ReactElement {
   const now = useLiveRefreshClock(Boolean(dataUpdatedAt));
@@ -52,6 +58,9 @@ export function LiveRefreshStatus({
     staleAfterMs,
     veryStaleAfterMs,
     manualRefreshCooldownRemainingMs: isOnCooldown ? cooldownRemainingMs : 0,
+    isInitialLoading,
+    initialLoadingMessage,
+    supplementalStatusMessage,
   });
 
   const handleRefresh = useCallback(() => {
@@ -74,7 +83,10 @@ export function LiveRefreshStatus({
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         {display.statusLabel ? (
-          <span className="font-medium text-zinc-700 dark:text-zinc-200">
+          <span
+            className="font-medium text-zinc-700 dark:text-zinc-200"
+            aria-live="polite"
+          >
             {display.statusLabel}
           </span>
         ) : null}
@@ -104,7 +116,9 @@ export function LiveRefreshStatus({
             {display.cooldownLabel}
           </span>
         ) : display.refreshDisabledReason === "refreshing" ? (
-          <span className="font-medium text-zinc-400">Refreshing…</span>
+          <span className="font-medium text-zinc-400">
+            {isInitialLoading ? "Loading…" : "Refreshing…"}
+          </span>
         ) : (
           <button
             type="button"
