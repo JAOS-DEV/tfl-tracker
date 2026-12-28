@@ -15,7 +15,7 @@ describe("appBuildMetadata", () => {
   it("uses the first 7 characters of the Vercel commit SHA", () => {
     expect(
       resolveBuildId({
-        version: "1.0.0",
+        version: "1.1.0",
         env: { VERCEL_GIT_COMMIT_SHA: "a3f82c1deadbeefcafebabe" },
       }),
     ).toBe("a3f82c1");
@@ -24,7 +24,7 @@ describe("appBuildMetadata", () => {
   it("falls back to the GitHub Actions SHA", () => {
     expect(
       resolveBuildId({
-        version: "1.0.0",
+        version: "1.1.0",
         env: { GITHUB_SHA: "bbbbbbb1234567890" },
       }),
     ).toBe("bbbbbbb");
@@ -33,7 +33,7 @@ describe("appBuildMetadata", () => {
   it("uses the local git SHA when hosted metadata is missing", () => {
     expect(
       resolveBuildId({
-        version: "1.0.0",
+        version: "1.1.0",
         env: {},
         readGitSha: () => "c0ffeee",
       }),
@@ -43,7 +43,7 @@ describe("appBuildMetadata", () => {
   it("falls back to dev locally when metadata is missing", () => {
     expect(
       resolveBuildId({
-        version: "1.0.0",
+        version: "1.1.0",
         env: {},
         readGitSha: () => null,
       }),
@@ -53,7 +53,7 @@ describe("appBuildMetadata", () => {
   it("falls back to unknown on hosted builds when metadata is missing", () => {
     expect(
       resolveBuildId({
-        version: "1.0.0",
+        version: "1.1.0",
         env: { VERCEL: "1" },
         readGitSha: () => null,
       }),
@@ -64,12 +64,12 @@ describe("appBuildMetadata", () => {
     expect(shortenCommitSha("not-a-sha")).toBeNull();
     expect(
       resolveAppBuildMetadata({
-        version: "1.0.0",
+        version: "1.1.0",
         env: { VERCEL_GIT_COMMIT_SHA: "zzz" },
         readGitSha: () => null,
       }),
     ).toEqual({
-      version: "1.0.0",
+      version: "1.1.0",
       buildId: "dev",
       deployEnv: "local",
     });
@@ -87,7 +87,7 @@ describe("appBuildMetadata", () => {
   });
 
   it("reads the displayed version from package.json", () => {
-    expect(packageJson.version).toBe("1.0.0");
+    expect(packageJson.version).toBe("1.1.0");
     expect(getAppVersion()).toBe(packageJson.version);
   });
 });

@@ -220,8 +220,9 @@ export const RouteMapPanel = memo(function RouteMapPanel({
       ) : null}
 
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        Geographic map view uses stop coordinates from the route sequence. Tap a
-        stop to see live arrivals.
+        Geographic map view places estimated buses along available route
+        geometry. Positions are estimated from TfL arrival predictions, not live
+        GPS. Tap a stop to see live arrivals.
       </p>
     </div>
   );

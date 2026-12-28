@@ -1,6 +1,6 @@
 {
   "name": "tfl-tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -19,7 +19,8 @@
     "rebuild:ibus-manifest": "tsx scripts/rebuildIbusManifest.ts",
     "verify:ibus-local": "tsx scripts/verifyIbusLocal.ts",
     "prepare:ibus-pr": "tsx scripts/prepareIbusBaseVersionPr.ts",
-    "export:ibus-data": "tsx scripts/exportIbusData.ts"
+    "export:ibus-data": "tsx scripts/exportIbusData.ts",
+    "verify:road-following": "tsx scripts/verifyRoadFollowingPlacement.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.0",
