@@ -1,6 +1,7 @@
 import {
   getDirectionLegProgressBounds,
 } from "@/lib/routePositioning";
+import { resolveRoadFollowingGeoPosition } from "@/lib/routeMapPathPositioning";
 import type {
   EstimatedVehiclePosition,
   NormalizedRoute,
@@ -176,6 +177,17 @@ export function resolveVehicleGeoPosition(
   const scaled = legProgress * (stops.length - 1);
   const startIndex = Math.min(Math.floor(scaled), stops.length - 2);
   const segmentRatio = scaled - startIndex;
+  const roadFollowingPoint = resolveRoadFollowingGeoPosition(
+    route,
+    vehicle.direction,
+    stops,
+    startIndex,
+    segmentRatio,
+  );
+
+  if (roadFollowingPoint) {
+    return roadFollowingPoint;
+  }
 
   return interpolateGeoPoints(
     stops[startIndex]!,

@@ -7,7 +7,7 @@ This is an **independent project** — not affiliated with or endorsed by Transp
 ## What it does
 
 - **Track up to 3 routes** at once with live arrival predictions refreshed every ~30 seconds.
-- **Map view** — geographic route map with live buses, stop selection, and an integrated bus list.
+- **Map view** — geographic route map with live buses placed along available route geometry, stop selection, and an integrated bus list. Positions are estimated from TfL arrival predictions, not live GPS.
 - **Schematic loop view** — buses positioned along a simplified route diagram (not real geography or GPS).
 - **Early / late / on-time badges** — estimated by matching live TfL predictions to iBus compact route schedules (when a schedule file exists for that route).
 - **Schedule ghosts** — optional markers for scheduled journeys that appear active but have no matching live bus.
@@ -488,7 +488,7 @@ Importer-only (local shell environment, not required for `npm run dev`):
 
 ## Limitations (read before relying on this app)
 
-- Bus positions are **estimated**, not GPS.
+- Bus positions are **estimated** from TfL arrival predictions, not GPS. On the map, those estimates are placed along available route geometry when it is reliable.
 - Early/late status depends on schedule matching quality; branches, missing schedules, and night routes can be uncertain.
 - Ghost buses are **inferred** — possible, not confirmed.
 - Local history only records while the app is open on this device.

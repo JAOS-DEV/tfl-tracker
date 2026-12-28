@@ -9,8 +9,9 @@ export function AboutDataContent(): React.ReactElement {
 
       <ul className="list-disc space-y-2 pl-5">
         <li>
-          Bus positions on the loop are estimated from TfL arrival predictions,
-          not exact GPS.
+          Bus positions on the map and loop are estimated from TfL arrival
+          predictions, not exact GPS. On the map, those estimates are placed
+          along available route geometry.
         </li>
         <li>
           Early/late status is estimated by comparing live predictions with

@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
+import packageJson from "../package.json";
 
 let localStorageHydrated = true;
 
@@ -42,7 +43,10 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Discover routes & stops/i)).toBeInTheDocument();
     expect(screen.getByText(/Powered by TfL Open Data/i)).toBeInTheDocument();
-    expect(screen.getByText(/Where's My Bus\? · v1\.0\.0/)).toBeInTheDocument();
+    expect(
+      screen.getByText(`Where's My Bus? · v${packageJson.version}`),
+    ).toBeInTheDocument();
+    expect(packageJson.version).toBe("1.1.0");
   });
 
   it("renders route search before saved local data finishes hydrating", () => {

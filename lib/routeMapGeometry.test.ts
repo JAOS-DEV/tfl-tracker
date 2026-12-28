@@ -131,6 +131,30 @@ describe("routeMapGeometry", () => {
     expect(point?.lon).toBeGreaterThan(-0.21);
   });
 
+  it("places vehicles on road geometry when a reliable path is available", () => {
+    const route: NormalizedRoute = {
+      ...routeWithGeometry,
+      routePaths: {
+        outbound: [
+          [
+            { lat: 51.46, lon: -0.21 },
+            { lat: 51.46, lon: -0.2 },
+            { lat: 51.47, lon: -0.2 },
+            { lat: 51.48, lon: -0.19 },
+          ],
+        ],
+      },
+    };
+    const point = resolveVehicleGeoPosition(
+      vehicle({ progress: 0.25 }),
+      route,
+    );
+
+    expect(point).not.toBeNull();
+    expect(point!.lon).toBeCloseTo(-0.2, 3);
+    expect(point!.lat).toBeGreaterThan(51.46);
+  });
+
   it("builds map markers with registration and running labels available", () => {
     const markers = buildRouteMapVehicleMarkers(
       [vehicle()],
